@@ -42,7 +42,7 @@ export class ClimbStage {
     private readonly character: string | null,
   ) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     this.hero = new Hero(character);
     this.skies = new Skies(sim.zone());
     this.tide.setHorizon(horizonColor(this.skies.theme));
