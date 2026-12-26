@@ -61,7 +61,8 @@ export class StickInput {
   /** The last turn sent, so it is not repeated before the state has had time to show it. */
   private turnSent: { dir: Dir; tick: number } | null = null;
 
-  constructor(parent: HTMLElement) {
+  /** `alwaysWalk`: every push moves (the tower climb), so there is no inner ring that only turns. */
+  constructor(parent: HTMLElement, private readonly alwaysWalk = false) {
     const t = CLIENT_TUNING.stick;
     const style = document.createElement("style");
     style.textContent = CSS;
@@ -81,7 +82,7 @@ export class StickInput {
     this.ring.style.setProperty("--stick-opacity-desktop", String(t.opacityDesktop));
     const turn = document.createElement("div");
     turn.className = "stick-turn";
-    this.ring.appendChild(turn);
+    if (!alwaysWalk) this.ring.appendChild(turn);
     for (const d of Object.keys(VECTORS) as Dir[]) {
       const a = document.createElement("div");
       a.className = `stick-arrow ${d}`;
@@ -166,7 +167,7 @@ export class StickInput {
     if (dist < t.deadZonePx) this.setDir(null, false, null);
     else {
       const dir = pickDir(dx, dy, this.dir, t.switchBias);
-      const walking = dist > radius * t.turnShare;
+      const walking = this.alwaysWalk || dist > radius * t.turnShare;
       this.setDir(dir, walking, walking ? diagonalSide(dx, dy, dir, t.diagonalHalfDeg) : null);
     }
   }

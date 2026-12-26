@@ -39,3 +39,4 @@ export * from "./climb/tower.js";
 export * from "./climb/spikes.js";
 export * from "./climb/climbSim.js";
 export * from "./climb/bot.js";
+export * from "./climb/climbAchievements.js";

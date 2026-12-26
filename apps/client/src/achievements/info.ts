@@ -1,4 +1,4 @@
-import { ACHIEVEMENT_GOALS, DEFAULT_TUNING, type AchievementId } from "@supermaze/sim";
+import { ACHIEVEMENT_GOALS, CLIMB_GOALS, DEFAULT_TUNING, type AchievementId } from "@supermaze/sim";
 import { t, type MessageKey } from "../i18n/index.js";
 
 /**
@@ -6,6 +6,13 @@ import { t, type MessageKey } from "../i18n/index.js";
  * emoji old phones already have (nothing newer than Unicode 12).
  */
 export const ACHIEVEMENT_ICONS: Record<AchievementId, string> = {
+  climbStone: "🌿",
+  climbCandy: "🍭",
+  climbSummit: "🗼",
+  climbOneGo: "🌬️",
+  climbNoLamp: "🕯️",
+  climbCombo: "🔔",
+  climbShards: "💎",
   firstClimb: "🏰",
   champion: "🥇",
   speedClimb: "⚡",
@@ -13,10 +20,6 @@ export const ACHIEVEMENT_ICONS: Record<AchievementId, string> = {
   darkClimb: "🌑",
   fullBag: "🎒",
   perfectRound: "💯",
-  keyThief: "🗝️",
-  multiCatch: "👻",
-  trapGhost: "🕸️",
-  packSurvivor: "🏃",
   lightsMaster: "💡",
   teleport: "🌀",
   breaker: "🔨",
@@ -29,7 +32,8 @@ export const ACHIEVEMENT_ICONS: Record<AchievementId, string> = {
 const PARAMS = {
   sec: 0,
   score: ACHIEVEMENT_GOALS.perfectScore,
-  n: ACHIEVEMENT_GOALS.multiCatch,
+  combo: CLIMB_GOALS.combo,
+  shards: CLIMB_GOALS.shards,
   floor: ACHIEVEMENT_GOALS.halfwayFloor,
   floors: DEFAULT_TUNING.towerRun.floors.length,
 };

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { DEFAULT_TUNING, SKILL_KINDS, endlessMapOptions, generateMap, rotateMap, type QuarterTurns } from "@supermaze/sim";
 import { drawMap, loadMapById } from "./maps.js";
+import { ClimbRun } from "./climb/climbRun.js";
 import { Match } from "./match.js";
 import { createLocalMode } from "./modes/local.js";
 import { characters } from "./render/characters.js";
@@ -52,6 +53,11 @@ const playerName = resolveName(params.get("name"));
 if (params.has("rules")) {
   // ?rules opens the rules cards directly (handy while authoring scenes).
   new RulesScreen(root, renderer, () => (location.href = location.pathname));
+} else if (params.has("climb")) {
+  // ?climb opens the tower climb directly: ?seed= repeats a tower, ?zone=0-5 starts on a zone, ?bot lets the computer play.
+  const number = (key: string) => (params.has(key) ? Number(params.get(key)) : undefined);
+  const run = new ClimbRun(root, renderer, () => (location.href = location.pathname), { seed: number("seed"), zone: number("zone"), bot: params.has("bot") });
+  run.start();
 } else if (params.has("local")) {
   // ?map= opens that map (even one still being drawn); otherwise the map is drawn
   // from the pool by player count and seed, like every other mode.
