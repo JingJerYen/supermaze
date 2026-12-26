@@ -1,6 +1,6 @@
 """maze-10 "Crossroads": four straight avenues run from the tower doors to the
 map edges and cut the map into four small mazes. Avenues are the fast way
-round but each holds fixed traps, and in a ghost event they are open hunting
+round but each holds fixed traps, and they are open hunting
 ground while the quarter mazes are where you hide."""
 import sys
 from pathlib import Path

@@ -113,7 +113,7 @@ export interface Tuning {
     difficulties: Record<CpuDifficulty, { visionTiles: number; speedMultiplier: number }>;
   };
 
-  /** One-shot skills of the tower run (section 4.1); one per floor, cast once. */
+  /** One-shot skills of the tower run (section 4.4); one per floor, cast once. */
   skills: {
     sprint: { durationSec: number; speedMultiplier: number };
     /** A look from above, like the tower top's. */
@@ -126,7 +126,7 @@ export interface Tuning {
     pierce: { durationSec: number };
   };
 
-  /** Single-player tower run (CLAUDE.md section 4.1). */
+  /** Single-player tower run (CLAUDE.md section 4.4). */
   towerRun: {
     /**
      * Share of the participants who pass a floor, by score rank: you pass when
@@ -137,7 +137,7 @@ export interface Tuning {
     maxContinues: number;
     /** Bottom floor first. Past the last one the run goes on with `endless`. */
     floors: TowerFloor[];
-    /** Floors past the table (section 4.1): a map generated for each, CPUs as on the last table floor. */
+    /** Floors past the table (section 4.4): a map generated for each, CPUs as on the last table floor. */
     endless: EndlessFloors;
   };
 
@@ -169,11 +169,11 @@ export interface TowerFloor {
   cpuVisionTiles: number;
   /** Replaces `cpu.speedMultiplier` on this floor. */
   cpuSpeed: number;
-  /** Special rules for this floor (section 4.1); empty on an ordinary floor. */
+  /** Special rules for this floor (section 4.4); empty on an ordinary floor. */
   mods: FloorMod[];
 }
 
-/** How the tower run's generated floors are made (section 4.1). */
+/** How the tower run's generated floors are made (section 4.4). */
 export interface EndlessFloors {
   /** Every this many floors past the table starts with the lights off. */
   specialEvery: number;

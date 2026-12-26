@@ -52,13 +52,13 @@ export interface SimulationOptions {
   teamMode?: TeamMode;
   /**
    * Solo only: the round ends the moment this player climbs, without waiting
-   * for the others (the tower run ends a floor when you climb; section 4.1).
+   * for the others (the tower run ends a floor when you climb; section 4.4).
    * It also waits for them: the others all climbing does not end it, only this
    * player climbing or the time running out.
    */
   endWhenClimbed?: PlayerId;
   /**
-   * Start the round with the lights off (tower run special floor; section 4.1).
+   * Start the round with the lights off (tower run special floor; section 4.4).
    * The switches are the map's usual ones, so with an even count the last one
    * puts the lights out for good: such a floor may end dark.
    */
@@ -87,7 +87,7 @@ export interface PlayerState extends Participant {
   skill2: SkillKind | null;
   /**
    * Timed skills cast this round (sprint, eagle eye, lantern, pierce), one
-   * entry per kind, kept after they run out. Two can run at once (section 4.1).
+   * entry per kind, kept after they run out. Two can run at once (section 4.4).
    */
   skillEffects: SkillEffect[];
   /** The amulet is up: the next trap is shrugged off. */

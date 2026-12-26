@@ -18,7 +18,7 @@ export interface Participant {
   controller: Controller;
   /** Display name chosen by the player; purely cosmetic. */
   name?: string;
-  /** One-shot skill for this round (tower run only; section 4.1). CPUs never get one. */
+  /** One-shot skill for this round (tower run only; section 4.4). CPUs never get one. */
   skill?: SkillKind | null;
   /** A second one-shot skill (tower run, full version), cast on its own button. */
   skill2?: SkillKind | null;

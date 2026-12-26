@@ -10,7 +10,7 @@ import type { Tuning } from "./tuning/index.js";
 import type { PlayerId, Tick } from "./types.js";
 
 /**
- * One-shot skills (CLAUDE.md section 4.1): the tower run lets the player pick
+ * One-shot skills (CLAUDE.md section 4.4): the tower run lets the player pick
  * one before each floor and cast it once during that floor. The simulation
  * only knows what a participant was given at the start (`Participant.skill`);
  * which modes hand them out is up to the caller, and CPUs never get one.
@@ -136,7 +136,7 @@ export function castSkill(
     case "eagleEye":
     case "lantern":
     case "pierce": {
-      // Timed: runs alongside any other timed skill already on (section 4.1).
+      // Timed: runs alongside any other timed skill already on (section 4.4).
       const sec = { sprint: s.sprint.durationSec, eagleEye: s.eagleEye.durationSec, lantern: s.lantern.durationSec, pierce: s.pierce.durationSec }[kind];
       const skillEffects = [...p.skillEffects.filter((e) => e.kind !== kind), { kind, untilTick: tick + ticks(sec) }];
       return { caster: { ...caster, skillEffects }, event, timeStopUntil: null };

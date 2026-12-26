@@ -9,7 +9,7 @@ export type CameraMode = "follow" | "overview" | "above" | "front";
  *  - overview: straight down from above the map centre so the whole maze fits,
  *    for players who reached the tower top (CLAUDE.md section 7).
  *  - above: straight down from `eagleEye.heightTiles` over the local player,
- *    following them, north up (the Eagle Eye skill; section 4.1).
+ *    following them, north up (the Eagle Eye skill; section 4.4).
  *  - front: a wide shot of the whole tower from far out in front of one of its
  *    faces (`setFront`), for watching your own climb's light run up it (section 5).
  */

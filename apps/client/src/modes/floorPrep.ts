@@ -16,7 +16,7 @@ export interface PrepHead {
 }
 
 /**
- * Before each tower run floor (CLAUDE.md 4.1): only the floor's skills. Who the
+ * Before each tower run floor (CLAUDE.md 4.4): only the floor's skills. Who the
  * player is (name, character) is set once on the home screen's character
  * setup, the same for online rooms, so it is shown here but not chosen: the
  * character turns on the right with the name above its head.

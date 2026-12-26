@@ -37,7 +37,7 @@ import { loadReachedFloor, loadTowerBest, noteReachedFloor, saveBest } from "./t
 const PLAYER_ID = "local"; // createLocalMode's id for you
 
 /**
- * Single-player tower run (CLAUDE.md section 4.1). The rules live in the sim
+ * Single-player tower run (CLAUDE.md section 4.4). The rules live in the sim
  * (`planFloor`, `judgeFloor`, `recordFloor`, `continueRun`); this class only
  * plays one floor after another and turns the run into result-screen text and
  * buttons. The best run total (runs from floor 1 only) and the highest floor
@@ -101,7 +101,7 @@ export class TowerRun {
     this.prepare();
   }
 
-  /** Before every floor: the floor's skill (section 4.1); who you are comes from the home screen's character setup. */
+  /** Before every floor: the floor's skill (section 4.4); who you are comes from the home screen's character setup. */
   private prepare(): void {
     this.dispose();
     const floor = this.run.floor;

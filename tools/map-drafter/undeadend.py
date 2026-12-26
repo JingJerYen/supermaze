@@ -1,6 +1,6 @@
 """Join the dead ends of a hand-edited map with bridges and stairs.
 
-    python3 tools/map-drafter/undeadend.py night-01 [--dry]
+    python3 tools/map-drafter/undeadend.py maze-04 [--dry]
 
 A dead end is a tile with a single way out, on the road or on a wall top. Each
 is tried in turn: a wall stub gets a bridge over the road to the wall facing it

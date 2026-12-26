@@ -430,7 +430,7 @@ export const RULE_SCENES: DemoScene[] = [
   },
 ];
 
-/** One row per special floor rule: which floors have it (tower run, section 4.1). */
+/** One row per special floor rule: which floors have it (tower run, section 4.4). */
 function specialRows(floors: readonly TowerFloor[]): [string, string][] {
   const kinds = [...new Set(floors.flatMap((f) => f.mods))];
   return kinds.map((m) => {

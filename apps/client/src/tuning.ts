@@ -239,7 +239,7 @@ export const CLIENT_TUNING = {
     soloSelfColor: 0xffd23f,
     soloOtherColor: 0xff6b6b,
   },
-  /** Ads and the full version (CLAUDE.md section 4.1). */
+  /** Ads and the full version (CLAUDE.md section 4.4). */
     /** The tower run's pierce skill: the character turns see-through while it lasts. */
   pierce: {
     opacity: 0.45,

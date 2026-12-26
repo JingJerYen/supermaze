@@ -7,7 +7,7 @@ import { DEFAULT_TUNING, type FloorMod, type TowerFloor, type Tuning } from "../
 import type { PlayerId } from "../types.js";
 
 /**
- * Single-player tower run (CLAUDE.md section 4.1): floor after floor against
+ * Single-player tower run (CLAUDE.md section 4.4): floor after floor against
  * CPUs, each floor a normal solo round. You pass a floor when your score ranks
  * in the first half. A failed floor stops the run and shows the total; from
  * there you may continue to the next floor (`towerRun.maxContinues` times a
