@@ -1,7 +1,7 @@
-import { isGhost, type SimulationState, type Tuning } from "@supermaze/sim";
+import type { SimulationState, Tuning } from "@supermaze/sim";
 import { t } from "../i18n/index.js";
 
-/** One line of the big score pop-up: "+20 抓到人". */
+/** One line of the big score pop-up: "+20 拿到鑰匙". */
 export interface ScoreGain {
   points: number;
   label: string;
@@ -28,7 +28,7 @@ export function diffGains(prev: SimulationState | null, next: SimulationState, m
     out.push({ points, label });
   };
 
-  if (!a.keyScored && b.keyScored) take(scoring.keyFound, t("hud.gain.key"));
+  if (a.keyId === null && b.keyId !== null) take(scoring.keyFound, t("hud.gain.key"));
 
   if (a.phase === "maze" && b.phase === "tower" && b.towerArrival !== null) {
     const table = scoring.towerPlacement;
@@ -47,9 +47,6 @@ export function diffGains(prev: SimulationState | null, next: SimulationState, m
     const before = prev.players[p.id];
     return p.teamId !== b.teamId && !!before && p.frozenUntilTick > before.frozenUntilTick;
   });
-  if (isGhost(next.ghost, b) || isGhost(prev.ghost, a)) {
-    for (const p of newlyFrozen) if (p.frozenBy === "ghost") take(scoring.ghostCatch, t("hud.gain.caught", { name: p.name ?? t("hud.player") }));
-  }
   for (const p of newlyFrozen) if (p.frozenBy === "trap") take(scoring.trapCatch, t("hud.gain.trapped", { name: p.name ?? t("hud.player") }));
 
   if (remaining > 0) out.push({ points: remaining, label: t("hud.gain.other") });

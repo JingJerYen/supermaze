@@ -61,7 +61,7 @@ describe("skills", () => {
     expect(stepAll(withFreeze, 1, new Map([["a", cast]])).some((e) => e.type === "skillUsed")).toBe(false);
     const st = withFreeze.getState();
     const a = st.players["a"]!;
-    const ctx = { tick: st.freezeUntilTick, freezeUntilTick: st.freezeUntilTick, lightsOn: true, running: true, placeables: {}, ghost: st.ghost, capacity: 3 };
+    const ctx = { tick: st.freezeUntilTick, freezeUntilTick: st.freezeUntilTick, lightsOn: true, running: true, placeables: {}, capacity: 3 };
     expect(canUseSkill(ctx, a, MapGrid.fromMapData(MAP))).toBe(true);
     expect(canUseSkill(ctx, { ...a, frozenUntilTick: ctx.tick + 1 }, MapGrid.fromMapData(MAP))).toBe(false);
   });
@@ -83,7 +83,7 @@ describe("skills", () => {
   it("lantern: only in the dark", () => {
     const s = sim([{ id: "a", skill: "lantern" }]);
     const st = s.getState();
-    const ctx = { tick: 1, freezeUntilTick: 0, running: true, placeables: {}, ghost: st.ghost, capacity: 3 };
+    const ctx = { tick: 1, freezeUntilTick: 0, running: true, placeables: {}, capacity: 3 };
     expect(canUseSkill({ ...ctx, lightsOn: true }, st.players["a"]!, MapGrid.fromMapData(MAP))).toBe(false);
     expect(canUseSkill({ ...ctx, lightsOn: false }, st.players["a"]!, MapGrid.fromMapData(MAP))).toBe(true);
     expect(stepAll(s, 1, new Map([["a", cast]])).some((e) => e.type === "skillUsed")).toBe(false);
@@ -114,42 +114,12 @@ describe("skills", () => {
     const events: { type: string }[] = [];
     const n = Math.ceil(T / DEFAULT_TUNING.movement.speedTilesPerSec) + 4;
     for (let i = 0; i < 2 * n; i++) events.push(...s.step(new Map([["a", S]])));
-    expect(events).toContainEqual(expect.objectContaining({ type: "shieldBlocked", playerId: "a", by: "trap" }));
+    expect(events).toContainEqual(expect.objectContaining({ type: "shieldBlocked", playerId: "a" }));
     expect(events.some((e) => e.type === "trapTriggered")).toBe(false);
     const a = s.getState().players["a"]!;
     expect(a.shielded).toBe(false);
     expect(a.frozenUntilTick).toBe(0);
     expect(Object.values(s.getState().placeables)).toHaveLength(0);
-  });
-
-  it("amulet: a ghost's catch is shrugged off, nothing lost, nobody scores", () => {
-    const FAST: Tuning = {
-      ...NO_FREEZE,
-      ghostEvent: { ...NO_FREEZE.ghostEvent, intervalSec: 1, warningSec: 1, durationSec: 5, caughtFreezeSec: 1, caughtProtectionSec: 1 },
-    };
-    // The ghost test's chase: a (first ghost, sorted ids) walks onto b, who waits on (4,3).
-    const s = new Simulation({
-      seed: 3,
-      map: { ...MAP, fixtures: [] },
-      tuning: FAST,
-      participants: [
-        { id: "a", teamId: "A", controller: "human" },
-        { id: "b", teamId: "B", controller: "human", skill: "amulet" },
-      ],
-    });
-    s.start();
-    stepAll(s, 1, new Map([["b", cast]]));
-    stepAll(s, 2 * T - 1);
-    expect(s.getState().ghost).toMatchObject({ phase: "active", teamId: "A" });
-    stepAll(s, 7, new Map([["b", { moveX: 1, moveY: 0 }]]));
-    stepAll(s, 16, new Map([["a", { moveX: 1, moveY: 0 }]]));
-    const ev = stepAll(s, 12, new Map([["a", { moveX: 0, moveY: -1 }]]));
-    expect(ev).toContainEqual(expect.objectContaining({ type: "shieldBlocked", playerId: "b", by: "ghost" }));
-    expect(ev.some((e) => e.type === "playerCaught")).toBe(false);
-    const b = s.getState().players["b"]!;
-    expect(b).toMatchObject({ shielded: false, frozenUntilTick: 0 });
-    expect(b.protectedUntilTick).toBeGreaterThan(s.getState().tick);
-    expect(s.getState().players["a"]!.score).toBe(0);
   });
 
   it("jump: up onto the wall in front, landing a step later", () => {
@@ -221,7 +191,7 @@ describe("skills", () => {
     const placeables: Record<string, PlaceableState> = {
       o: { id: "o", kind: "obstacle", pos: { x: 2, y: 6, layer: "road" }, dir: { dx: 0, dy: 1 }, ownerId: null, expiresAtTick: 0, permanent: true },
     };
-    const ctx = { tick: 10, status: "running" as const, freezeUntilTick: 0, ghost: s.getState().ghost, placeables };
+    const ctx = { tick: 10, status: "running" as const, freezeUntilTick: 0, placeables };
     const moved = movePlayer(grid, NO_FREEZE, ctx, on, { moveX: 1, moveY: 0 });
     expect(moved.target ?? moved.from).not.toEqual(on.mover.from);
   });
@@ -260,7 +230,7 @@ describe("skills", () => {
     expect(n.getState().players["a"]!.items).toEqual(["teleportNode", "teleportNode"]);
 
     const st = s.getState();
-    const ctx = { tick: st.tick, freezeUntilTick: 0, lightsOn: true, running: true, placeables: {}, ghost: st.ghost, capacity: 3 };
+    const ctx = { tick: st.tick, freezeUntilTick: 0, lightsOn: true, running: true, placeables: {}, capacity: 3 };
     const full = { ...st.players["a"]!, skill: "supply" as const };
     expect(canUseSkill(ctx, full, MapGrid.fromMapData(MAP))).toBe(false);
     expect(canUseSkill(ctx, { ...full, items: [] }, MapGrid.fromMapData(MAP))).toBe(true);

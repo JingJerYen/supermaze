@@ -1,4 +1,3 @@
-import { isGhost } from "../ghost.js";
 import { placementContextOf, placementProblem } from "../items.js";
 import { ALL_DIRS, tileKey, type Dir } from "../map/grid.js";
 import type { TilePos } from "../map/types.js";
@@ -34,10 +33,9 @@ const STUCK_TICKS = 8;
 /**
  * Minimal CPU (CLAUDE.md section 18: the smallest slice of phase 5, pulled
  * forward so the sandbox has opponents). It has no map knowledge a player lacks:
- * it notices keys and runners only within `cpu.visionTiles`, explores unvisited
+ * it notices keys only within `cpu.visionTiles`, explores unvisited
  * ground otherwise, and pauses briefly after reaching somewhere. With a key it
- * walks to the nearest tower door, turns to it and climbs; as a ghost it chases
- * the nearest runner it can see. It picks up whatever it walks over, puts down
+ * walks to the nearest tower door, turns to it and climbs. It picks up whatever it walks over, puts down
  * its oldest item when it stops to think (so the bag keeps cycling), and keeps
  * a hammer for the moment something blocks the only way to its goal, which is
  * how it gets past map fixtures (section 10.6). The same class drives the sandbox's CPUs and the server's takeover of
@@ -81,20 +79,19 @@ export class CpuController {
     }
     mem.visited.add(tileKey(p.mover.from.x, p.mover.from.y, p.mover.from.layer));
     this.notice(state, p, mem);
-    const ghostly = isGhost(state.ghost, p);
 
     // Picking up the key is a moment to look around before heading back.
     const hasKey = p.keyId !== null;
     if (hasKey && !mem.hadKey) this.pause(mem, tick);
     mem.hadKey = hasKey;
-    if (tick < mem.pauseUntil && !ghostly) {
+    if (tick < mem.pauseUntil) {
       // Thinking time is also when it puts an item down; hammers are kept for blocked paths.
       const idle = p.mover.target === null && p.items.length > 0 && p.items[0] !== "hammer";
       return idle && this.sim.availableAction(p) === "useItem" ? { moveX: 0, moveY: 0, action: true } : NO_INPUT;
     }
 
     // On a door tile with the key: turn toward the door, then climb (section 5).
-    if (hasKey && p.mover.target === null && !ghostly && anchor.layer === "road") {
+    if (hasKey && p.mover.target === null && anchor.layer === "road") {
       const door = grid.doorDir(anchor.x, anchor.y);
       if (door) {
         if (sameDir(door, p.mover.facing)) return { moveX: 0, moveY: 0, action: true };
@@ -119,9 +116,9 @@ export class CpuController {
       const path =
         shortestPath(grid, anchor, isGoal, placeableMoveFilter(state.placeables)) ??
         // Blocked everywhere: with a hammer in the bag, plan straight through and break what is in the way.
-        (p.items.includes("hammer") && !ghostly ? shortestPath(grid, anchor, isGoal) : null);
+        (p.items.includes("hammer") ? shortestPath(grid, anchor, isGoal) : null);
       if (path) {
-        mem.path = path; // empty when already on the goal: stand there (the pickup or catch happens by itself)
+        mem.path = path; // empty when already on the goal: stand there (the pickup happens by itself)
       } else {
         // Goal unreachable: drift somewhere else until the situation changes.
         mem.wander = null;
@@ -133,7 +130,7 @@ export class CpuController {
     const step = mem.path[0];
     if (!step) return NO_INPUT;
     const dir: Dir = { dx: Math.sign(step.x - anchor.x), dy: Math.sign(step.y - anchor.y) };
-    if (p.mover.target === null && !ghostly && !placeableMoveFilter(state.placeables)(anchor, step, dir) && placeableAt(state.placeables, step)) {
+    if (p.mover.target === null && !placeableMoveFilter(state.placeables)(anchor, step, dir) && placeableAt(state.placeables, step)) {
       const breaking = this.breakThrough(state, p, dir);
       if (breaking) return breaking;
       mem.path = []; // no hammer after all: give up on this way and think again
@@ -180,20 +177,7 @@ export class CpuController {
   }
 
   private chooseGoal(state: SimulationState, p: PlayerState, anchor: TilePos, mem: Memory, tick: Tick): { goal: string; isGoal: (t: TilePos) => boolean } {
-    const r = this.vision(state);
-    const me = moverPosition(p.mover);
-    if (isGhost(state.ghost, p)) {
-      const runners = Object.values(state.players)
-        .filter((o) => o.phase === "maze" && !isGhost(state.ghost, o) && tick >= o.protectedUntilTick)
-        .filter((o) => {
-          const q = moverPosition(o.mover);
-          return Math.hypot(q.x - me.x, q.y - me.y) <= r;
-        });
-      // Without a key of its own it goes for the runners it could rob, when it sees any.
-      const rich = p.keyId === null ? runners.filter((o) => o.keyId !== null) : [];
-      const targets = (rich.length > 0 ? rich : runners).map((o) => o.mover.target ?? o.mover.from);
-      if (targets.length > 0) return { goal: "chase", isGoal: (t) => targets.some((q) => sameTile(q, t)) };
-    } else if (p.keyId === null) {
+    if (p.keyId === null) {
       const keys = Object.values(state.keys)
         .filter((k) => k.ownerId === null && mem.seenKeys.has(k.id))
         .map((k) => k.pos);

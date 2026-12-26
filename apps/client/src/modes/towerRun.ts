@@ -157,7 +157,6 @@ export class TowerRun {
       tuning: plan.tuning,
       endWhenYouClimb: true,
       startDark: plan.spec.mods.includes("dark"),
-      ghostPack: plan.spec.mods.includes("ghostPack"),
       onStep: (prev, next, events) => this.earn(trackRound(this.tracker, prev, next, events, PLAYER_ID, plan.tuning)),
       notices: () => this.notices.splice(0),
       onFinish: (state) => this.finishFloor(state),

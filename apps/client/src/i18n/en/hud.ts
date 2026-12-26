@@ -26,7 +26,7 @@ export const hud: Record<keyof typeof zh, string> = {
   "hud.skill.eagleEye.label": "Eagle Eye",
   "hud.skill.eagleEye.blurb": "See the maze around you from above",
   "hud.skill.amulet.label": "Amulet",
-  "hud.skill.amulet.blurb": "Blocks one trap or ghost catch",
+  "hud.skill.amulet.blurb": "Blocks one trap",
   "hud.skill.lantern.label": "Lantern",
   "hud.skill.lantern.blurb": "See farther in the dark (lights off only)",
   "hud.skill.timeStop.label": "Time Stop",
@@ -50,16 +50,8 @@ export const hud: Record<keyof typeof zh, string> = {
 
   "hud.roundOver": "Round over",
   "hud.go": "GO!",
-  "hud.freeze.ghost": "Caught",
   "hud.freeze.trap": "Caged",
 
-  "hud.ghost.warning.you": "You turn ghost in {sec}s",
-  "hud.ghost.warning.ours": "{team} (us) turns ghost in {sec}s",
-  "hud.ghost.warning.other": "{who} turns ghost in {sec}s",
-  "hud.ghost.active.you": "You're the ghost! Catch them {sec}s",
-  "hud.ghost.active.ours": "We're the ghosts {sec}s",
-  "hud.ghost.active.other": "Ghost Tag! Run from {who} {sec}s",
-  "hud.ghost.pack": "Everyone else",
 
   "hud.roster.myTeam": "{team} (us)",
   "hud.roster.tower": "🏰 Climbed",
@@ -71,7 +63,6 @@ export const hud: Record<keyof typeof zh, string> = {
   "hud.gain.leftover": "Leftover items ×{n}",
   "hud.gain.lightsOn": "Lights on",
   "hud.gain.lightsOff": "Lights off",
-  "hud.gain.caught": "Caught {name}",
   "hud.gain.trapped": "Trapped {name}",
   "hud.gain.other": "Points",
 
@@ -79,20 +70,13 @@ export const hud: Record<keyof typeof zh, string> = {
   "hud.toast.climbed": "{name} reached the top",
   "hud.toast.youGotKey": "🔑 You got a key",
   "hud.toast.gotKey": "🔑 {name} got a key",
-  "hud.toast.youStole": "👻 You stole {victim}'s key",
-  "hud.toast.stoleYours": "👻 {thief} stole your key",
-  "hud.toast.stole": "👻 {thief} stole {victim}'s key",
   "hud.toast.lightsOn": "Lights are back on",
   "hud.toast.lightsOff": "Lights out!",
   "hud.toast.gotItem": "Got {item}",
   "hud.toast.trapped": "Stepped on a trap: caged!",
-  "hud.toast.amuletGhost": "🛡️ Amulet blocked the ghost",
   "hud.toast.amuletTrap": "🛡️ Amulet blocked the trap",
   "hud.toast.teleported": "Teleported",
   "hud.toast.teamFinished": "A team has all climbed",
-  "hud.toast.ghostStart": "Ghost Tag begins",
-  "hud.toast.ghostEnd": "Ghost Tag over",
-  "hud.toast.caughtByGhost": "Caught by the ghost! Items lost",
 
   "hud.result.wins": "{team} wins",
   "hud.result.draw": "Draw",
@@ -122,8 +106,6 @@ export const hud: Record<keyof typeof zh, string> = {
   "hud.sys.mute": "Mute",
   "hud.sys.quit": "Quit",
 
-  "hud.debug.forceGhost": "Debug: forcing Ghost Tag",
-  "hud.debug.unsupported": "Debug: not in this mode",
   "hud.debug.quality.noGain": "Lower resolution didn't help ({before}→{after} fps), restored",
   "hud.debug.quality.lowest": "Already at lowest resolution ({fps} fps)",
 };

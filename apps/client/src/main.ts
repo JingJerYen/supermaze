@@ -13,7 +13,7 @@ import { fullscreenOnFirstTouch } from "./fullscreen.js";
 import { isNativeApp } from "./platform.js";
 import { installBackButton } from "./native/backButton.js";
 import { warmUpPremium } from "./monetize/premium.js";
-import { applyDocumentLocale, t } from "./i18n/index.js";
+import { applyDocumentLocale } from "./i18n/index.js";
 import { FALLBACK_NAME } from "./characterNames.js";
 import { RulesScreen } from "./rules/rulesScreen.js";
 import { loadProfile } from "./profile.js";
@@ -77,11 +77,8 @@ if (params.has("rules")) {
     difficulty: params.get("cpu") === "hard" ? "hard" : "easy",
     // Developer aid: ?skill=sprint etc. hands you a skill in the sandbox (normally tower run only).
     skill: SKILL_KINDS.find((k) => k === params.get("skill")) ?? null,
-    // ?dark and ?pack try the tower run's special floors in the sandbox.
+    // ?dark tries the tower run's dark floors in the sandbox.
     startDark: params.has("dark"),
-    ghostPack: params.has("pack"),
-    // ?night plays a night parade on the map (section 4.4).
-    ...(params.has("night") ? { night: { ghostName: t("modes.night.ghost") } } : {}),
   });
   new Match(root, renderer, mode);
 } else {

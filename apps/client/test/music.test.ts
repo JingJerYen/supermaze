@@ -34,17 +34,14 @@ describe("music loop", () => {
 
 describe("music rate", () => {
   const a = CLIENT_TUNING.audio;
-  const base = { status: "running", remainingSec: 120, freezeSec: 0, ghost: { phase: "idle" } };
+  const base = { status: "running", remainingSec: 120, freezeSec: 0 };
   it("is normal most of the time, before the start and after the end", () => {
     expect(musicRate(base)).toBe(1);
     expect(musicRate({ ...base, freezeSec: 2, remainingSec: 10 })).toBe(1);
     expect(musicRate({ ...base, status: "finished", remainingSec: 0 })).toBe(1);
   });
-  it("speeds up in the last seconds and during a chase, the faster winning", () => {
+  it("speeds up in the last seconds", () => {
     expect(musicRate({ ...base, remainingSec: a.musicHurrySec })).toBe(a.musicHurryRate);
-    expect(musicRate({ ...base, ghost: { phase: "active" } })).toBe(a.musicGhostRate);
-    expect(musicRate({ ...base, ghost: { phase: "warning" } })).toBe(1);
-    expect(musicRate({ ...base, remainingSec: 5, ghost: { phase: "active" } })).toBe(Math.max(a.musicHurryRate, a.musicGhostRate));
   });
 });
 

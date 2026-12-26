@@ -88,7 +88,7 @@ export class Predictor {
     const s = this.base as SimulationState;
     const me = s.players[this.meId];
     if (!me) return mover;
-    const ctx = { tick: s.tick + ticksAhead, status: s.status, freezeUntilTick: s.freezeUntilTick, ghost: s.ghost, placeables: s.placeables };
+    const ctx = { tick: s.tick + ticksAhead, status: s.status, freezeUntilTick: s.freezeUntilTick, placeables: s.placeables };
     return movePlayer(this.grid, this.tuning, ctx, { ...me, mover }, input);
   }
 }

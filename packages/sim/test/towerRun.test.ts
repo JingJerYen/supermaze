@@ -38,7 +38,7 @@ describe("floors past the table", () => {
   const floors = DEFAULT_TUNING.towerRun.floors;
   const last = floors[floors.length - 1]!;
 
-  it("keep the last floor's CPUs, with a special floor every few floors, dark and the ghost pack in turn", () => {
+  it("keep the last floor's CPUs, with a dark floor every few floors", () => {
     const every = DEFAULT_TUNING.towerRun.endless.specialEvery;
     const past = (k: number) => floorSpec(floors.length + k)!;
     for (let k = 1; k <= 4 * every; k++) {
@@ -46,8 +46,8 @@ describe("floors past the table", () => {
     }
     expect(past(1).mods).toEqual([]);
     expect(past(every).mods).toEqual(["dark"]);
-    expect(past(2 * every).mods).toEqual(["ghostPack"]);
-    expect(past(3 * every).mods).toEqual(["dark"]);
+    expect(past(every + 1).mods).toEqual([]);
+    expect(past(2 * every).mods).toEqual(["dark"]);
     expect(floorSpec(0)).toBeNull();
   });
 
@@ -57,12 +57,10 @@ describe("floors past the table", () => {
 });
 
 describe("special floors", () => {
-  it("has both kinds, and a ghost pack only where there is more than one CPU to make one", () => {
+  it("has dark floors, but not among the first", () => {
     const floors = DEFAULT_TUNING.towerRun.floors;
     const mods = floors.flatMap((f) => f.mods);
     expect(mods).toContain("dark");
-    expect(mods).toContain("ghostPack");
-    for (const f of floors) if (f.mods.includes("ghostPack")) expect(f.cpus).toBeGreaterThan(1);
     // The first floors stay ordinary while you learn the game.
     expect(floors.slice(0, 3).every((f) => f.mods.length === 0)).toBe(true);
   });

@@ -9,7 +9,8 @@ import { loadProfile, portraits } from "./profile.js";
 import { loadMapById } from "./maps.js";
 import { Match } from "./match.js";
 import { OnlineMatchMode } from "./modes/online.js";
-import { NightRun } from "./modes/nightRun.js";
+import { ClimbRun } from "./climb/climbRun.js";
+import { loadClimbBest } from "./climb/progress.js";
 import { TowerRun } from "./modes/towerRun.js";
 import { isNewPlayer, loadTowerBest } from "./modes/towerProgress.js";
 import { StoreScreen } from "./lobby/storeScreen.js";
@@ -29,7 +30,7 @@ export class Session {
   private match: Match | null = null;
   private rules: RulesScreen | null = null;
   private towerRun: TowerRun | null = null;
-  private night: NightRun | null = null;
+  private climb: ClimbRun | null = null;
   private profileScreen: CharacterSetup | null = null;
   private store: StoreScreen | null = null;
   private achievements: AchievementsScreen | null = null;
@@ -47,7 +48,7 @@ export class Session {
     this.ui = new LobbyUi(root, {
       onJoin: (req) => void this.join(req),
       onTowerRun: () => (isNewPlayer() ? this.showRules(() => this.playTowerRun()) : this.playTowerRun()),
-      onNight: () => this.playNight(),
+      onClimb: () => this.playClimb(),
       onOnline: () => this.showOnline(),
       onHome: () => this.showHome(),
       onProfile: () => this.showProfile(),
@@ -97,7 +98,7 @@ export class Session {
 
   /**
    * Rules cards over demo scenes; closing returns to the home screen. `then`
-   * (a new player's first tower run) adds a button that goes on to it.
+   * (a new player's first classic run) adds a button that goes on to it.
    */
   private showRules(then?: () => void): void {
     this.teardownMatch();
@@ -121,7 +122,6 @@ export class Session {
     );
   }
 
-  /** Single-player tower run in the page: no socket involved; quitting leads back here. */
   /** Character setup (name and character); done returns to the home screen. */
   private showProfile(): void {
     this.teardownMatch();
@@ -166,6 +166,7 @@ export class Session {
     });
   }
 
+  /** Classic maze: the tower run in the page, no socket involved; quitting leads back here. */
   private playTowerRun(): void {
     this.teardownMatch();
     this.ui.hide();
@@ -176,19 +177,20 @@ export class Session {
     this.towerRun.start();
   }
 
-  private playNight(): void {
+  /** The tower climb: no socket and no rules page first, it teaches itself on the way up. */
+  private playClimb(): void {
     this.teardownMatch();
     this.ui.hide();
-    this.night = new NightRun(this.root, this.renderer, () => {
+    this.climb = new ClimbRun(this.root, this.renderer, () => {
       this.teardownMatch();
       this.showHome();
     });
-    this.night.start();
+    this.climb.start();
   }
 
   private showHome(notice?: string): void {
     this.ui.setPortraits(portraits(this.renderer));
-    this.ui.showHome(loadProfile(), notice, loadTowerBest());
+    this.ui.showHome(loadProfile(), notice, { climb: loadClimbBest(), classic: loadTowerBest() });
   }
 
   /** The online page; `notice` is why the last connection failed or ended. */
@@ -258,7 +260,6 @@ export class Session {
     const predict = new URLSearchParams(location.search).get("predict") !== "0";
     this.matchMode = new OnlineMatchMode(map, m.tickRate, this.meId, (input) => this.conn.sendInput(input), { predict });
     this.matchMode.onLeaveRoom = () => void this.leave();
-    this.matchMode.onDebug = (cmd) => this.conn.sendDebug(cmd);
     this.match = new Match(this.root, this.renderer, this.matchMode);
     this.pendingStart = null;
   }
@@ -266,8 +267,8 @@ export class Session {
   private teardownMatch(): void {
     this.towerRun?.dispose();
     this.towerRun = null;
-    this.night?.dispose();
-    this.night = null;
+    this.climb?.dispose();
+    this.climb = null;
     this.match?.dispose();
     this.match = null;
     this.matchMode = null;

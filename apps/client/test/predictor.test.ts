@@ -8,7 +8,6 @@ const tuning: Tuning = {
   ...DEFAULT_TUNING,
   round: { ...DEFAULT_TUNING.round, startFreezeSec: 0, introSec: 0 },
   itemBoxes: { ...DEFAULT_TUNING.itemBoxes, perParticipant: 0 },
-  ghostEvent: { ...DEFAULT_TUNING.ghostEvent, intervalSec: 9999 },
 };
 // The ring map of the rules cards: a loop round a one-tile tower, the first player on (5,4).
 const map: MapData = { ...RULE_SCENES[0]!.map, spawns: { keys: [{ x: 9, y: 1, layer: "road" }], itemBoxes: [], lightSwitches: [] } };

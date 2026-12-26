@@ -23,9 +23,7 @@ export type Cmd =
   | { do: "push"; dx: number; dy: number; sec: number }
   | { do: "act" }
   | { do: "discard" }
-  | { do: "wait"; sec: number }
-  /** Walk toward another player for up to `sec` seconds. */
-  | { do: "chase"; id: string; sec: number };
+  | { do: "wait"; sec: number };
 
 /** Plays a command list for one player, one input per tick. No DOM, no rendering. */
 export class Puppet {
@@ -60,13 +58,6 @@ export class Puppet {
             if (p.mover.target !== null) return NO_INPUT; // finishing the last tile
             break;
           }
-          return this.toward(state, grid, anchor, (t) => sameTile(t, goal));
-        }
-        case "chase": {
-          const other = state.players[cmd.id];
-          if (!other || this.spent >= ticks) break;
-          this.spent++;
-          const goal = other.mover.target ?? other.mover.from;
           return this.toward(state, grid, anchor, (t) => sameTile(t, goal));
         }
         case "face":

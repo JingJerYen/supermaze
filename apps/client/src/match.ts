@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { DEFAULT_TUNING, NO_INPUT, isGhost, skillActive, type SimulationState } from "@supermaze/sim";
+import { DEFAULT_TUNING, NO_INPUT, skillActive, type SimulationState } from "@supermaze/sim";
 import { DebugOverlay } from "./debug.js";
 import { t } from "./i18n/index.js";
 import { Hud } from "./hud/hud.js";
@@ -19,7 +19,6 @@ import type { GameMode } from "./modes/mode.js";
 import { BoxViews } from "./render/boxes.js";
 import { FollowCamera } from "./render/camera.js";
 import { ClimbCamera } from "./render/climbCamera.js";
-import { drawDark } from "./render/flicker.js";
 import { faceDir } from "./render/climbSequence.js";
 import { platformTopY } from "./render/elevation.js";
 import { openingOf, type Opening } from "./opening.js";
@@ -69,14 +68,6 @@ export class Match {
   private readonly stopLoop: () => void;
   private readonly onResize: () => void;
   private lastToastState: SimulationState | null = null;
-  /** F4: force the next ghost event. Developer aid; the server may ignore it. */
-  private readonly onDebugKey = (e: KeyboardEvent) => {
-    if (e.code === "F4" && DEV_TOOLS) {
-      e.preventDefault();
-      this.hud.toast(t(this.mode.debug ? "hud.debug.forceGhost" : "hud.debug.unsupported"));
-      this.mode.debug?.("ghost");
-    }
-  };
   private lastFrame = performance.now();
   private readonly climbCamera = new ClimbCamera();
   private resizeObserver: ResizeObserver | null = null;
@@ -129,7 +120,6 @@ export class Match {
     this.resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(this.onResize) : null;
     this.resizeObserver?.observe(root);
     this.onResize();
-    window.addEventListener("keydown", this.onDebugKey);
 
     this.stopLoop = startLoop(
       mode.tickRate,
@@ -151,14 +141,12 @@ export class Match {
     let opening: Opening | null = null;
     if (s) {
       useTeams(Object.values(s.to.players).map((p) => p.teamId));
-      const ghostIds = new Set(Object.values(s.to.players).filter((p) => isGhost(s.to.ghost, p)).map((p) => p.id));
-      this.players.update(s.from.players, s.to.players, s.alpha, s.to.tick, dt, meId, ghostIds, s.nudge ?? null);
+      this.players.update(s.from.players, s.to.players, s.alpha, s.to.tick, dt, meId, s.nudge ?? null);
       this.keys.update(s.to.keys, now / 1000);
       this.boxes.update(s.to.boxes, now / 1000);
       this.placeables.update(s.to.placeables, s.to.nodes, now / 1000);
       this.switches.update(s.to.switches, now / 1000);
-      // Night parade: lights a switch turned on flicker before they go out again.
-      const dark = drawDark(s.to.lightsOn, s.to.lightsOffAtTick, s.to.tick + s.alpha, this.mode.tickRate, now / 1000);
+      const dark = !s.to.lightsOn;
       this.lighting.setDark(dark);
       this.mapMesh.setDark(dark);
       this.backdrop.setDark(dark);
@@ -244,7 +232,6 @@ export class Match {
     window.removeEventListener("orientationchange", this.onResize);
     window.visualViewport?.removeEventListener("resize", this.onResize);
     this.resizeObserver?.disconnect();
-    window.removeEventListener("keydown", this.onDebugKey);
     this.hud.dispose();
     this.results?.dispose();
     this.minimap?.dispose();

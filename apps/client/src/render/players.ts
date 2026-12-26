@@ -52,7 +52,6 @@ export class PlayerViews {
     tick: number,
     dtSec: number,
     meId: string | null = null,
-    ghostIds: ReadonlySet<string> = EMPTY,
     nudge: { x: number; y: number } | null = null,
   ): void {
     const newTick = tick !== this.lastTick;
@@ -78,7 +77,7 @@ export class PlayerViews {
           const dir = { x: this.towerCenter.x - climb.from.x, z: this.towerCenter.z - climb.from.y };
           const len = Math.hypot(dir.x, dir.z) || 1;
           const step = Math.min(ph.walkIn, 1) * 0.95;
-          view.setGhostPose(climb.from.x + (dir.x / len) * step, climb.from.y + (dir.z / len) * step, ph.walkIn < 1, dtSec);
+          view.setClimbPose(climb.from.x + (dir.x / len) * step, climb.from.y + (dir.z / len) * step, ph.walkIn < 1, dtSec);
           view.setFacing({ dx: Math.sign(Math.round(dir.x)), dy: Math.sign(Math.round(dir.z)) });
           view.setVisible(ph.walkIn < 1);
           view.setSelfMarker(false);
@@ -93,15 +92,12 @@ export class PlayerViews {
       view.setFacing(p.mover.facing);
       view.setFrozen(p.frozenUntilTick > tick);
       view.setCaged(p.frozenUntilTick > tick && p.frozenBy === "trap");
-      view.setDowned(p.frozenUntilTick > tick && p.frozenBy === "ghost");
       if (nudge && id === meId) {
         // What is left of a corrected prediction, eased away by the mode (tile y is world z).
         view.mesh.position.x += nudge.x;
         view.mesh.position.z += nudge.y;
       }
       view.setSelfMarker(id === meId && p.phase === "maze");
-      view.setGhost(ghostIds.has(id));
-      view.setGhostDown(p.frozenUntilTick > tick && p.frozenBy === "light");
       view.setSeeThrough(piercing(p, tick));
     }
     for (const [id, view] of this.views) {

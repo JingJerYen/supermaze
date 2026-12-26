@@ -47,21 +47,17 @@ export const rules = {
 
   "rules.lights.title": "電燈開關與黑暗",
   "rules.lights.line1": "站在發光的開關格上按動作鍵，整張地圖所有人一起關燈或開燈。",
-  "rules.lights.line2": "黑暗中只看得到周圍一小圈，小地圖也看不到別人，適合躲鬼、甩開對手；CPU 的視野也會變小。鑰匙的光柱仍然看得見。",
+  "rules.lights.line2": "黑暗中只看得到周圍一小圈，小地圖也看不到別人，適合甩開對手；CPU 的視野也會變小。鑰匙的光柱仍然看得見。",
   "rules.lights.line3": "每個開關只能用一次。要再切換，得去找下一個還亮著的開關。",
 
-  "rules.ghost.title": "鬼抓人",
-  "rules.ghost.line1": "每隔一段時間會有一方變成鬼 {ghostDurationSec} 秒，開始前畫面上方會先倒數。",
-  "rules.ghost.line2": "鬼跑得比較快，被碰到會掉光道具、定身 {caughtFreezeSec} 秒；沒有鑰匙的鬼還會偷走你的鑰匙。",
-  "rules.ghost.line3": "已經登塔的人不受影響，所以有鑰匙就早點登塔。",
 
   "rules.scoring.title": "計分與勝負",
   "rules.scoring.line1": "兩隊對戰：先讓全隊都登上塔頂的隊伍獲勝，該隊每個人的分數加倍。",
   "rules.scoring.line2": "個人對戰：回合結束時分數最高的人獲勝。",
   "rules.scoring.line3": "只剩最後一個人還沒登塔，或時間到，回合就結束。沒登塔的人拿不到名次分數。",
 
-  "rules.towerRun.title": "爬塔挑戰（單機）",
-  "rules.towerRun.line1": "單機是爬塔挑戰，每層和 CPU 比分數，越往上越難；第 {floors} 層之後每層都是現場產生的新迷宮。",
+  "rules.towerRun.title": "經典迷宮（單機）",
+  "rules.towerRun.line1": "經典迷宮是一層一層往上打，每層和 CPU 比分數，越往上越難；第 {floors} 層之後每層都是現場產生的新迷宮。",
   "rules.towerRun.line2": "你一登塔這層就結算，分數排前一半就晉級，各層分數加成總分。",
   "rules.towerRun.line3": "每層開打前選一個技能，按 R 或技能鍵用一次。沒晉級可以按「繼續」，每次挑戰最多 2 次。",
 
@@ -72,7 +68,6 @@ export const rules = {
   // The scoring card's table.
   "rules.table.placement": "登塔名次（第 1 名起）",
   "rules.table.keyFound": "拿到鑰匙",
-  "rules.table.ghostCatch": "當鬼抓到人",
   "rules.table.trapCatch": "陷阱抓到別隊",
   "rules.table.lightSwitch": "開燈或關燈",
   "rules.table.leftoverItem": "登塔時每件剩餘道具",
@@ -95,6 +90,7 @@ export const rules = {
 
   // The rules screen around the cards.
   "rules.screen.page": "遊戲規則 {page} / {total}",
+  "rules.screen.scope": "這裡是經典迷宮與連線對戰的規則；征服高塔會邊玩邊教。",
   "rules.screen.prev": "上一張",
   "rules.screen.next": "下一張",
   "rules.screen.home": "回首頁",

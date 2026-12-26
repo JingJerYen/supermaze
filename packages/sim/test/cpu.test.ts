@@ -157,28 +157,4 @@ describe("CpuController", () => {
     expect(sim.getState().players["c"]!.keyId).not.toBeNull();
     expect(visited.size).toBeGreaterThan(4);
   });
-
-  it("as a ghost it chases and catches an idle runner", () => {
-    const FAST: Tuning = {
-      ...NO_FREEZE,
-      ghostEvent: { ...DEFAULT_TUNING.ghostEvent, intervalSec: 0.5, warningSec: 0.5, durationSec: 6 },
-    };
-    // Keys far away so nobody climbs; team A (cpu) becomes the first ghost team.
-    const map: MapData = { ...TINY_MAP, spawns: { ...TINY_MAP.spawns, keys: [{ x: 7, y: 6, layer: "road" }, { x: 1, y: 1, layer: "road" }] } };
-    const sim = new Simulation({
-      seed: 3,
-      map,
-      participants: [
-        { id: "c", teamId: "A", controller: "cpu" },
-        { id: "h", teamId: "B", controller: "human" },
-      ],
-      tuning: FAST,
-    });
-    sim.start();
-    const cpu = new CpuController(sim, 3);
-    // The human walks to (7,6) region and stands still; the cpu must find them.
-    const events = run(sim, cpu, 20 * 8, new Map([["h", { moveX: 1, moveY: 0 }]]));
-    expect(events.map((e) => e.type)).toContain("ghostStarted");
-    expect(events.find((e) => e.type === "playerCaught")).toMatchObject({ ghostId: "c", runnerId: "h" });
-  });
 });

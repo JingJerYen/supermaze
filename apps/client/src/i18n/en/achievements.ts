@@ -2,7 +2,7 @@ import type { achievements as zh } from "../zh-Hant/achievements.js";
 
 export const achievements: Record<keyof typeof zh, string> = {
   "ach.title": "🏆 Achievements",
-  "ach.sub": "Earned in Solo mode, just for collecting.",
+  "ach.sub": "Earned in single-player modes, just for collecting.",
   "ach.count": "{n}/{total} unlocked",
   "ach.home": "Home",
   "ach.toast": "🏆 Achievement: {name}",

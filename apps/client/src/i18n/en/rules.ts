@@ -48,21 +48,17 @@ export const rules: Record<keyof typeof zh, string> = {
 
   "rules.lights.title": "Light switches and darkness",
   "rules.lights.line1": "Stand on a glowing switch tile and press the action button to turn the lights off or on for everyone.",
-  "rules.lights.line2": "Darkness shrinks everyone's view and hides others on the minimap: dodge ghosts, lose rivals. CPUs see less too. Key beams still show.",
+  "rules.lights.line2": "Darkness shrinks everyone's view and hides others on the minimap: good for losing rivals. CPUs see less too. Key beams still show.",
   "rules.lights.line3": "Each switch works once. To switch again, find another switch that is still lit.",
 
-  "rules.ghost.title": "Ghost Tag",
-  "rules.ghost.line1": "Every so often one side becomes ghosts for {ghostDurationSec} seconds, with a countdown at the top first.",
-  "rules.ghost.line2": "Ghosts are faster. If one touches you, you lose your items and freeze for {caughtFreezeSec} seconds; a ghost with no key steals yours.",
-  "rules.ghost.line3": "Players on the tower top are safe, so climb early once you have a key.",
 
   "rules.scoring.title": "Scoring and winning",
   "rules.scoring.line1": "Team Battle: the first team to get everyone onto the tower top wins, and each member's score is doubled.",
   "rules.scoring.line2": "Free-for-All: the highest score when the round ends wins.",
   "rules.scoring.line3": "The round ends when only one person hasn't climbed, or when time runs out. No climb, no placement points.",
 
-  "rules.towerRun.title": "Solo Mode",
-  "rules.towerRun.line1": "Solo mode is a climb: each floor is a race against CPUs on score, harder as you go up. Past floor {floors} every floor is a brand-new maze.",
+  "rules.towerRun.title": "Classic Maze",
+  "rules.towerRun.line1": "Classic Maze goes floor by floor: each one is a race against CPUs on score, harder as you go up. Past floor {floors} every floor is a brand-new maze.",
   "rules.towerRun.line2": "The floor ends when you climb. Score in the top half to advance; floor scores add up to your total.",
   "rules.towerRun.line3": "Pick a skill before each floor and use it once with R or the skill button. Miss the cut and you can Continue, up to 2 times.",
 
@@ -73,7 +69,6 @@ export const rules: Record<keyof typeof zh, string> = {
   // The scoring card's table.
   "rules.table.placement": "Climb placement (1st onward)",
   "rules.table.keyFound": "Getting your key",
-  "rules.table.ghostCatch": "Catching someone as a ghost",
   "rules.table.trapCatch": "Your Trap catching another team",
   "rules.table.lightSwitch": "Turning the lights on or off",
   "rules.table.leftoverItem": "Each item left when you climb",
@@ -96,6 +91,7 @@ export const rules: Record<keyof typeof zh, string> = {
 
   // The rules screen around the cards.
   "rules.screen.page": "Rules {page} / {total}",
+  "rules.screen.scope": "For Classic Maze and Online. The tower climb teaches as you go.",
   "rules.screen.prev": "Back",
   "rules.screen.next": "Next",
   "rules.screen.home": "Home",
