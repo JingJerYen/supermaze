@@ -1,5 +1,5 @@
 import type { ItemKind, MapGrid, PlayerAction, PlayerState, SimulationState } from "@supermaze/sim";
-import { availableAction, canDiscard, canUseSkill, isGhost, isGhostTeam, skillIn, type SkillKind, type SkillSlot } from "@supermaze/sim";
+import { availableAction, canDiscard, canUseSkill, skillIn, type SkillKind, type SkillSlot } from "@supermaze/sim";
 import { t } from "../i18n/index.js";
 import { openingOf } from "../opening.js";
 import { teamColorIndex } from "../render/teamColors.js";
@@ -32,17 +32,6 @@ export interface HudModel {
   skillStatus: { kind: SkillKind; sec: number | null }[];
   /** The local player is frozen: seconds left and why; null otherwise. */
   myFreeze: { sec: number; by: PlayerState["frozenBy"] } | null;
-  ghost: {
-    phase: "idle" | "warning" | "active";
-    teamLabel: string | null;
-    secondsLeft: number;
-    /** The local player is one of the ghosts right now. */
-    iAmGhost: boolean;
-    /** The local player's team is the announced or active ghost team. */
-    myTeamIsGhost: boolean;
-    /** Who the warning names: "你" in solo, "A 隊（我方）" for your own team, else the team label. */
-    warningSubject: string | null;
-  };
 }
 
 export interface TeamRow {
@@ -60,7 +49,6 @@ export interface PlayerRow {
   onTower: boolean;
   cpu: boolean;
   score: number;
-  ghost: boolean;
   frozen: boolean;
 }
 
@@ -83,8 +71,7 @@ export function buildHudModel(
     return owner?.name ?? teamId.slice(0, 6);
   };
   const byTeam = new Map<string, PlayerRow[]>();
-  // The night parade's ghosts are not contestants: no roster rows (section 4.4).
-  for (const p of Object.values(state.players).filter((o) => !o.monster)) {
+  for (const p of Object.values(state.players)) {
     const rows = byTeam.get(p.teamId) ?? [];
     rows.push(toRow(state, p, p.id === meId));
     byTeam.set(p.teamId, rows);
@@ -119,20 +106,6 @@ export function buildHudModel(
     mySkill2: skillSlot(state, me, grid, running, capacity, 2),
     skillStatus: running && me ? skillStatusOf(state, me, tickRate) : [],
     myFreeze: running && me && me.phase === "maze" && me.frozenUntilTick > state.tick ? { sec: (me.frozenUntilTick - state.tick) / tickRate, by: me.frozenBy } : null,
-    // A round that ends mid-warning or mid-chase leaves the schedule where it
-    // stopped; the HUD shows no event once the round is over.
-    // An endless hunt is the night parade: its caption says how many are left, not a timer.
-    ghost: running && state.ghost.phaseEndsAtTick < Number.MAX_SAFE_INTEGER
-      ? {
-          phase: state.ghost.phase,
-          // A pack (tower run special floor) is everyone but the hunted player.
-          teamLabel: state.ghost.huntedTeamId !== null ? t("hud.ghost.pack") : state.ghost.teamId ? nameOfTeam(state.ghost.teamId) : null,
-          secondsLeft: Math.max(0, state.ghost.phaseEndsAtTick - state.tick) / tickRate,
-          iAmGhost: !!me && isGhost(state.ghost, me),
-          myTeamIsGhost: !!me && isGhostTeam(state.ghost, me.teamId),
-          warningSubject: warningSubject(state, me, nameOfTeam),
-        }
-      : { phase: "idle", teamLabel: null, secondsLeft: 0, iAmGhost: false, myTeamIsGhost: false, warningSubject: null },
   };
 }
 
@@ -145,24 +118,15 @@ function toRow(state: SimulationState, p: PlayerState, isMe: boolean): PlayerRow
     onTower: p.phase === "tower",
     cpu: p.controller === "cpu",
     score: p.score,
-    ghost: isGhost(state.ghost, p),
     frozen: p.frozenUntilTick > state.tick,
   };
-}
-
-function warningSubject(state: SimulationState, me: PlayerState | undefined, nameOfTeam: (teamId: string) => string): string | null {
-  if (state.ghost.huntedTeamId !== null) return state.ghost.phase === "idle" ? null : t("hud.ghost.pack");
-  const teamId = state.ghost.teamId;
-  if (!teamId) return null;
-  if (!me || me.teamId !== teamId) return nameOfTeam(teamId);
-  return state.teamMode === "solo" ? t("hud.you") : t("hud.team.ours", { team: nameOfTeam(teamId) });
 }
 
 /** The skill `me` holds in `slot` and whether it can be cast now. */
 function skillSlot(state: SimulationState, me: PlayerState | undefined, grid: MapGrid, running: boolean, capacity: number, slot: SkillSlot): { kind: SkillKind; ready: boolean } | null {
   const kind = me ? skillIn(me, slot) : null;
   if (!me || !kind) return null;
-  const ctx = { tick: state.tick, freezeUntilTick: state.freezeUntilTick, lightsOn: state.lightsOn, running, placeables: state.placeables, ghost: state.ghost, capacity };
+  const ctx = { tick: state.tick, freezeUntilTick: state.freezeUntilTick, lightsOn: state.lightsOn, running, placeables: state.placeables, capacity };
   return { kind, ready: canUseSkill(ctx, me, grid, slot) };
 }
 

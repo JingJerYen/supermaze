@@ -7,7 +7,7 @@ import { DEFAULT_TUNING, type FloorMod, type TowerFloor, type Tuning } from "../
 import type { PlayerId } from "../types.js";
 
 /**
- * Single-player tower run (CLAUDE.md section 4.1): floor after floor against
+ * Single-player tower run (CLAUDE.md section 4.4): floor after floor against
  * CPUs, each floor a normal solo round. You pass a floor when your score ranks
  * in the first half. A failed floor stops the run and shows the total; from
  * there you may continue to the next floor (`towerRun.maxContinues` times a
@@ -89,8 +89,7 @@ export function isGeneratedFloor(floor: number, tuning: Tuning = DEFAULT_TUNING)
 
 /**
  * What a floor is: its row of the table, or past the table the last row's
- * CPUs on a hard map, with every `endless.specialEvery`-th floor special
- * (lights off and the ghost pack in turn).
+ * CPUs on a hard map, with every `endless.specialEvery`-th floor dark.
  */
 export function floorSpec(floor: number, tuning: Tuning = DEFAULT_TUNING): TowerFloor | null {
   const floors = tuning.towerRun.floors;
@@ -99,7 +98,7 @@ export function floorSpec(floor: number, tuning: Tuning = DEFAULT_TUNING): Tower
   if (floor <= floors.length) return floors[floor - 1] ?? null;
   const past = floor - floors.length;
   const every = tuning.towerRun.endless.specialEvery;
-  const mods: FloorMod[] = every > 0 && past % every === 0 ? [(past / every) % 2 === 1 ? "dark" : "ghostPack"] : [];
+  const mods: FloorMod[] = every > 0 && past % every === 0 ? ["dark"] : [];
   return { ...last, map: "hard", mods };
 }
 

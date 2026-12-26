@@ -31,8 +31,8 @@ export interface Tuning {
     startFreezeSec: number;
     /**
      * Opening fly-in before the countdown (CLAUDE.md section 4): added in front of
-     * the start freeze, so nobody moves during it either. The round clock and the
-     * ghost schedule start after it, so it costs no playing time. Seconds.
+     * the start freeze, so nobody moves during it either. The round clock
+     * starts after it, so it costs no playing time. Seconds.
      */
     introSec: number;
   };
@@ -96,41 +96,16 @@ export interface Tuning {
     trapFreezeSec: number;
   };
 
-  ghostEvent: {
-    /**
-     * Fixed schedule override, seconds: the wait before the first warning and
-     * between the end of one event and the next warning. Null (the default)
-     * uses the shares below, so the schedule follows the length of the round.
-     */
-    intervalSec: number | null;
-    /** First warning after this share of the round length (0.2 = a fifth of the way in). */
-    firstWarningShare: number;
-    /** Wait between the end of one event and the next warning, as a share of the round length. */
-    intervalShare: number;
-    /** Countdown shown before the ghost team becomes active, seconds. */
-    warningSec: number;
-    /** Active chase duration, seconds. */
-    durationSec: number;
-    /** Ghost movement speed relative to a normal player. */
-    speedMultiplier: number;
-    /** Freeze applied to a caught player, seconds. */
-    caughtFreezeSec: number;
-    /** Protection window after the freeze ends, seconds. */
-    caughtProtectionSec: number;
-    /** A ghost catches a runner when their continuous positions are closer than this, tiles. */
-    catchRadiusTiles: number;
-  };
-
   cpu: {
     /**
-     * How far a CPU notices keys and runners, tiles (straight-line, any layer),
+     * How far a CPU notices keys, tiles (straight-line, any layer),
      * standing in for what a human sees on screen. Beyond it the CPU explores.
      */
     visionTiles: number;
     /** Pause after reaching a wander target or picking something up, seconds; drawn uniformly. */
     pauseMinSec: number;
     pauseMaxSec: number;
-    /** Walking speed of cpu-controlled players relative to humans. Stacks with the ghost multiplier. */
+    /** Walking speed of cpu-controlled players relative to humans. */
     speedMultiplier: number;
     /** Tiles taken off `visionTiles` while the map is dark (section 8); sight never drops below 0. */
     darkVisionPenaltyTiles: number;
@@ -138,7 +113,7 @@ export interface Tuning {
     difficulties: Record<CpuDifficulty, { visionTiles: number; speedMultiplier: number }>;
   };
 
-  /** One-shot skills of the tower run (section 4.1); one per floor, cast once. */
+  /** One-shot skills of the tower run (section 4.4); one per floor, cast once. */
   skills: {
     sprint: { durationSec: number; speedMultiplier: number };
     /** A look from above, like the tower top's. */
@@ -151,27 +126,7 @@ export interface Tuning {
     pierce: { durationSec: number };
   };
 
-  /** Night parade, the second single-player mode (CLAUDE.md section 4.4). */
-  night: {
-    /** Ghosts in the maze from the start; all must be banished before the player may climb. */
-    ghostCount: number;
-    /** Catches the player can take; the last one ends the round. */
-    lives: number;
-    /** Round length, seconds. */
-    timeLimitSec: number;
-    /** Ghost speed as a share of the player's. */
-    ghostSpeed: number;
-    /** How far a ghost notices the player with the lights on, tiles (one less in the dark, `cpu.darkVisionPenaltyTiles`). */
-    ghostVisionTiles: number;
-    /** Ghosts start at least this far (path steps) from the tower spawn, when the map allows. */
-    ghostMinStartSteps: number;
-    /** Seconds a switch keeps the lights on; every ghost lies helpless meanwhile. */
-    lightStunSec: number;
-    /** Item box weights for the round (the race's own are `itemBoxes.weights`). */
-    boxWeights: Record<ItemKind, number>;
-  };
-
-  /** Single-player tower run (CLAUDE.md section 4.1). */
+  /** Single-player tower run (CLAUDE.md section 4.4). */
   towerRun: {
     /**
      * Share of the participants who pass a floor, by score rank: you pass when
@@ -182,7 +137,7 @@ export interface Tuning {
     maxContinues: number;
     /** Bottom floor first. Past the last one the run goes on with `endless`. */
     floors: TowerFloor[];
-    /** Floors past the table (section 4.1): a map generated for each, CPUs as on the last table floor. */
+    /** Floors past the table (section 4.4): a map generated for each, CPUs as on the last table floor. */
     endless: EndlessFloors;
   };
 
@@ -193,8 +148,6 @@ export interface Tuning {
     keyFound: number;
     /** Awarded per unused inventory item when climbing the tower. Same for every item kind. */
     leftoverItem: number;
-    /** Awarded to a ghost per successful catch. */
-    ghostCatch: number;
     /** Awarded to a trap's owner when it catches a player of another team. Own team and self score nothing. */
     trapCatch: number;
     /** Awarded for flipping a light switch, on or off. */
@@ -216,13 +169,13 @@ export interface TowerFloor {
   cpuVisionTiles: number;
   /** Replaces `cpu.speedMultiplier` on this floor. */
   cpuSpeed: number;
-  /** Special rules for this floor (section 4.1); empty on an ordinary floor. */
+  /** Special rules for this floor (section 4.4); empty on an ordinary floor. */
   mods: FloorMod[];
 }
 
-/** How the tower run's generated floors are made (section 4.1). */
+/** How the tower run's generated floors are made (section 4.4). */
 export interface EndlessFloors {
-  /** Every this many floors past the table is a special floor, lights off and the ghost pack in turn. */
+  /** Every this many floors past the table starts with the lights off. */
   specialEvery: number;
   /** Generated map size in tiles: odd, three more than a multiple of four (31, 35, 39, 43, 47). */
   width: number;
@@ -245,10 +198,9 @@ export interface EndlessFloors {
 
 /**
  * A tower run special floor rule. `dark`: the round starts with the lights off
- * (same switches as usual). `ghostPack`: at every ghost event all the CPUs turn
- * ghost together and hunt you.
+ * (same switches as usual).
  */
-export type FloorMod = "dark" | "ghostPack";
+export type FloorMod = "dark";
 
 export type ItemKind = "oneWayDoor" | "obstacle" | "hammer" | "trap" | "teleportNode";
 

@@ -73,14 +73,6 @@ SOUNDS = {
     "light-on.wav": lambda: mix(
         noise(0.03, 0.7, decay=120), tone(140, 0.35, 0.4, "saw", decay=3, glide=380, start=0.02),
         tone(659, 0.35, 0.3, "sine", decay=6, start=0.3), tone(988, 0.35, 0.25, "sine", decay=6, start=0.3)),
-    # Caught by a ghost: a wobbling wail falling away, with a dull hit at the start.
-    "caught.wav": lambda: mix(
-        noise(0.1, 0.5, decay=35, lowpass=0.25), tone(70, 0.2, 0.6, "sine", decay=15),
-        wail(620, 250, 0.8, 0.45), wail(930, 370, 0.8, 0.2)),
-    # You caught someone (as the ghost): short rising sting.
-    "catch.wav": lambda: mix(
-        tone(330, 0.1, 0.45, "square", decay=10), tone(494, 0.1, 0.45, "square", decay=10, start=0.08),
-        tone(740, 0.3, 0.5, "tri", decay=6, start=0.16)),
     # Reaching the tower top: a small fanfare.
     "climb.wav": lambda: mix(
         tone(523, 0.14, 0.45, "tri", decay=5), tone(659, 0.14, 0.45, "tri", decay=5, start=0.12),
@@ -90,15 +82,6 @@ SOUNDS = {
     "click.wav": lambda: mix(
         tone(880, 0.07, 0.9, "sine", decay=55, glide=500), tone(1760, 0.04, 0.22, "sine", decay=80)),
 }
-
-def wail(f0, f1, dur, vol):
-    n = int(dur * RATE); out = [0.0] * n; phase = 0.0
-    for i in range(n):
-        t = i / RATE
-        f = f0 + (f1 - f0) * (t / dur) ** 0.7 + 18 * math.sin(2 * math.pi * 7 * t)
-        phase += 2 * math.pi * f / RATE
-        out[i] = math.sin(phase) * vol * env(t, dur, 0.02, 0.25)
-    return (0.05, out)
 
 if __name__ == "__main__":
     out_dir = sys.argv[1]

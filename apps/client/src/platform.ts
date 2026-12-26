@@ -21,7 +21,7 @@ export function platformName(): "android" | "ios" | "web" {
 export const RELEASE_BUILD: boolean = import.meta.env["VITE_RELEASE"] === "1";
 
 /**
- * Developer aids (F3 panel, F4 forced ghost event). On everywhere except a
+ * Developer aids (the F3 panel). On everywhere except a
  * store release build (`npm run build:release` sets VITE_RELEASE=1); `?debug`
  * turns them back on there for a quick check.
  */

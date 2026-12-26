@@ -9,7 +9,7 @@ python3 tools/map-drafter/maps/maze_05.py      # 重新產生 maze-05.json 與 o
 python3 tools/map-drafter/check.py maze-03     # 檢查任何一張地圖（手繪的也可以）並輸出預覽
 python3 tools/map-drafter/check.py maze-07 --stairs --ruler
 python3 tools/map-drafter/rekey.py maze-06      # 手改地圖後把鑰匙移回難的位置
-python3 tools/map-drafter/undeadend.py night-01 # 用橋與樓梯接掉死路
+python3 tools/map-drafter/undeadend.py maze-04 # 用橋與樓梯接掉死路
 npm run validate-maps                          # 最後仍以正式驗證器為準
 ```
 

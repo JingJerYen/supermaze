@@ -40,10 +40,6 @@ const CSS = `
 .hud-sub:empty{display:none}
 .hud-caption{font-size:12px;color:#ffe08a;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap}
 .hud-caption:empty{display:none}
-.hud-ghost{margin-top:6px;font-size:14px;font-weight:500;padding:4px 12px;border-radius:14px;display:none;text-shadow:none}
-.hud-ghost.warning{display:inline-block;background:rgba(255,210,63,.9);color:#412402}
-.hud-ghost.active{display:inline-block;background:rgba(226,75,74,.92);color:#fff;animation:hud-pulse 1s infinite}
-.hud-ghost.active.me{background:rgba(120,30,160,.95)}
 .hud-badge.frozen{color:#9fd3ff}
 .hud-top,.hud-items{transition:opacity .5s}
 .hud.intro .hud-top,.hud.intro .hud-items{opacity:0;transition:none}
@@ -60,7 +56,6 @@ const CSS = `
 .hud-big.action{background:rgba(255,210,63,.92);border:2px solid rgba(255,255,255,.75);color:#412402;font:700 19px/1.1 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-align:center;padding:0 6px}
 .hud-big.action.long{font-size:14px}
 .hud-queued.first{border-color:#ffd23f}
-.hud-items.locked{filter:grayscale(1);opacity:.55}
 .hud-toasts{position:absolute;left:50%;top:100%;margin-top:8px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center}
 .hud-toast{background:rgba(0,0,0,.55);color:#ffe08a;font-size:14px;padding:6px 14px;border-radius:20px;white-space:nowrap;animation:hud-fade 2.2s forwards}
 .hud-toast.big{background:rgba(40,30,0,.78);border:1px solid #ffd23f;color:#fff;font-size:clamp(17px,3vw,24px);font-weight:500;padding:8px 20px;animation-duration:3.4s}
@@ -93,7 +88,6 @@ export class Hud {
   private readonly time: HTMLDivElement;
   private readonly sub: HTMLDivElement;
   private readonly caption: HTMLDivElement;
-  private readonly ghost: HTMLDivElement;
   private readonly items: HTMLDivElement;
   private readonly toasts: HTMLDivElement;
   private readonly gains: HTMLDivElement;
@@ -116,10 +110,9 @@ export class Hud {
     this.time = el("div", "hud-time");
     this.sub = el("div", "hud-sub");
     this.caption = el("div", "hud-caption");
-    this.ghost = el("div", "hud-ghost");
     this.toasts = el("div", "hud-toasts");
-    // Toasts hang just below the clock column, which grows with the caption and the ghost banner.
-    clock.append(this.time, this.sub, this.caption, this.ghost, this.toasts);
+    // Toasts hang just below the clock column, which grows with the caption.
+    clock.append(this.time, this.sub, this.caption, this.toasts);
     this.right = el("div", "hud-team right");
     top.append(this.left, clock, this.right);
     this.items = el("div", "hud-items");
@@ -145,13 +138,6 @@ export class Hud {
     const sub = m.status === "finished" ? t("hud.roundOver") : "";
     if (this.sub.textContent !== sub) this.sub.textContent = sub;
 
-    const g = m.ghost;
-    const gs = Math.ceil(g.secondsLeft);
-    this.ghost.className = `hud-ghost ${g.phase !== "idle" ? g.phase : ""} ${g.iAmGhost ? "me" : ""}`.trim();
-    if (g.phase === "warning") this.ghost.textContent = warningText(gs, m);
-    else if (g.phase === "active") this.ghost.textContent = g.iAmGhost ? t("hud.ghost.active.you", { sec: gs }) : g.myTeamIsGhost ? t("hud.ghost.active.ours", { sec: gs }) : t("hud.ghost.active.other", { who: g.teamLabel ?? "", sec: gs });
-
-
     // Rosters change rarely; rebuild only when content changes.
     const rosterKey = JSON.stringify([m.myTeam, m.otherTeams]);
     if (rosterKey !== this.lastRosterKey) {
@@ -165,7 +151,7 @@ export class Hud {
     // Your own freeze counts down under you; others see a "定身" badge in the roster.
     const f = m.myFreeze;
     this.frozen.classList.toggle("on", f !== null);
-    const frozenHtml = f ? `${t(f.by === "ghost" ? "hud.freeze.ghost" : "hud.freeze.trap")}<b>${Math.ceil(f.sec)}</b>` : "";
+    const frozenHtml = f ? `${t("hud.freeze.trap")}<b>${Math.ceil(f.sec)}</b>` : "";
     if (this.frozen.innerHTML !== frozenHtml) this.frozen.innerHTML = frozenHtml;
 
     // Every skill in effect, side by side in the one capsule (two timed skills can run together).
@@ -212,7 +198,7 @@ export class Hud {
   }
 
   /**
-   * Rules demos keep what explains the scene (bag, ghost banner, toasts, score
+   * Rules demos keep what explains the scene (bag, toasts, score
    * pop-ups) and drop what belongs to a real round (rosters, clock, 3-2-1).
    */
   setDemo(on: boolean): void {
@@ -225,16 +211,15 @@ export class Hud {
    * not) or, when the button would climb / flip a switch / pick up a node, that
    * action in yellow. The items queued behind it hang on its upper rim as small
    * pictures, nearest first from the upper left; they are not buttons. When the
-   * action takes the circle, the next item joins them first (gold rim). All
-   * grey while the bag is locked (you are the ghost). Rebuilt only when
-   * something changed.
+   * action takes the circle, the next item joins them first (gold rim).
+   * Rebuilt only when something changed.
    */
   private renderItems(m: HudModel): void {
     const teamColor = m.myTeam ? `#${(TEAM_COLORS[m.myTeam.colorIndex % TEAM_COLORS.length] as number).toString(16).padStart(6, "0")}` : "#5be6ff";
-    const key = JSON.stringify([m.items, m.action, m.capacity, m.onTower, m.ghost.iAmGhost, teamColor]);
+    const key = JSON.stringify([m.items, m.action, m.capacity, m.onTower, teamColor]);
     if (key === this.lastItemsKey) return;
     this.lastItemsKey = key;
-    this.items.className = `hud-items${m.onTower ? " hidden" : ""}${m.ghost.iAmGhost ? " locked" : ""}`;
+    this.items.className = `hud-items${m.onTower ? " hidden" : ""}`;
     this.items.style.color = teamColor; // the teleport icon's pad takes the team colour through currentColor
     const icon = (kind: string) => itemIconSvg(kind) ?? `<span>${ITEM_GLYPH[kind] ?? "?"}</span>`;
     const next = m.items[0];
@@ -300,7 +285,7 @@ function renderTeam(container: HTMLElement, teams: TeamRow[], mine: boolean): vo
       const dot = el("span", "hud-dot");
       dot.style.background = color;
       const label = el("span", "");
-      label.textContent = `${p.isMe ? t("hud.nameYou", { name: p.name }) : p.name}${p.ghost ? " 👻" : ""}`;
+      label.textContent = `${p.isMe ? t("hud.nameYou", { name: p.name }) : p.name}`;
       const badges: HTMLElement[] = [];
       // Everyone in the maze shows a key slot: bright once they hold their key, faint until then.
       // On the tower the row turns green and the slot says so. No arrival rank: players took it for the final placing.
@@ -332,11 +317,4 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): H
   const e = document.createElement(tag);
   if (className) e.className = className;
   return e;
-}
-
-/** "10 秒後你變成鬼", "10 秒後 A 隊（我方）變成鬼", "10 秒後 A 隊 變成鬼". */
-function warningText(sec: number, m: HudModel): string {
-  const who = m.ghost.teamLabel ?? "";
-  if (!m.ghost.myTeamIsGhost) return t("hud.ghost.warning.other", { sec, who });
-  return m.solo ? t("hud.ghost.warning.you", { sec }) : t("hud.ghost.warning.ours", { sec, team: who });
 }

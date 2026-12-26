@@ -1,5 +1,4 @@
 import type { SkillEffect, SkillKind } from "./skills.js";
-import type { GhostState } from "./ghost.js";
 import type { KeyState } from "./keys.js";
 import type { LightSwitchState } from "./lighting.js";
 import type { MapData } from "./map/types.js";
@@ -53,29 +52,22 @@ export interface SimulationOptions {
   teamMode?: TeamMode;
   /**
    * Solo only: the round ends the moment this player climbs, without waiting
-   * for the others (the tower run ends a floor when you climb; section 4.1).
+   * for the others (the tower run ends a floor when you climb; section 4.4).
    * It also waits for them: the others all climbing does not end it, only this
    * player climbing or the time running out.
    */
   endWhenClimbed?: PlayerId;
   /**
-   * Start the round with the lights off (tower run special floor; section 4.1).
+   * Start the round with the lights off (tower run special floor; section 4.4).
    * The switches are the map's usual ones, so with an even count the last one
    * puts the lights out for good: such a floor may end dark.
    */
   startDark?: boolean;
-  /**
-   * Solo only: every ghost event turns everyone else in the maze into ghosts
-   * at once, all hunting this player (tower run special floor; section 4.1).
-   */
-  ghostPack?: PlayerId;
 }
 
 export interface PlayerState extends Participant {
   mover: MoverState;
   phase: PlayerPhase;
-  /** Whether the score for finding a key has been given; it is given once per round, whatever happens to the key later. */
-  keyScored: boolean;
   /** Key this player holds (or used to climb). Bound for the whole round; never transferable. */
   keyId: string | null;
   /** 0-based order of arrival on the tower top, null while still in the maze. */
@@ -83,27 +75,23 @@ export interface PlayerState extends Participant {
   score: number;
   /** Carried items, oldest first, at most tuning.inventory.capacity. */
   items: ItemKind[];
-  /** Cannot move until this tick (trap or ghost catch). 0 when free. */
+  /** Cannot move until this tick (trap or time stop). 0 when free. */
   frozenUntilTick: Tick;
   /** What caused the latest freeze; meaningful while `frozenUntilTick` is in the future. Clients pick the look from it. */
-  frozenBy: "trap" | "ghost" | "skill" | "light" | null;
+  frozenBy: "trap" | "skill" | null;
   /** Node the player just arrived on by teleport; no bounce-back until they step off it. */
   teleportImmunity: string | null;
-  /** Cannot be caught by a ghost until this tick (covers the post-catch freeze and protection). */
-  protectedUntilTick: Tick;
   /** Skill still to cast this round; null once cast or when none was given. */
   skill: SkillKind | null;
   /** Second skill still to cast (tower run, full version); null once cast or when none was given. */
   skill2: SkillKind | null;
   /**
    * Timed skills cast this round (sprint, eagle eye, lantern, pierce), one
-   * entry per kind, kept after they run out. Two can run at once (section 4.1).
+   * entry per kind, kept after they run out. Two can run at once (section 4.4).
    */
   skillEffects: SkillEffect[];
-  /** The amulet is up: the next trap or ghost catch is shrugged off. */
+  /** The amulet is up: the next trap is shrugged off. */
   shielded: boolean;
-  /** Catches the player can still take (night parade, section 4.4); absent where catches cost no life. */
-  lives?: number;
 }
 
 export type RoundStatus = "lobby" | "running" | "finished";
@@ -129,8 +117,6 @@ export interface SimulationState {
   towerArrivals: PlayerId[];
   /** Map-wide lighting (CLAUDE.md section 8). Starts lit, or dark on a tower run special floor. */
   lightsOn: boolean;
-  /** Night parade: the lights go out again at this tick (section 4.4). Absent when they stay as they are. */
-  lightsOffAtTick?: Tick;
   switches: Record<string, LightSwitchState>;
   /** Unopened boxes; always participants x perParticipant while running (section 9). */
   boxes: Record<string, BoxState>;
@@ -138,8 +124,6 @@ export interface SimulationState {
   placeables: Record<string, PlaceableState>;
   /** Quantum teleport endpoints on the floor (section 10.5). */
   nodes: Record<string, TeleportNodeState>;
-  /** Periodic ghost-tag event (section 13). */
-  ghost: GhostState;
   /** Per team: tick at which its 1st, 2nd, ... member climbed. */
   teamClimbTicks: Record<TeamId, Tick[]>;
   /**

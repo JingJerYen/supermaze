@@ -3,7 +3,7 @@ import { ICONS } from "./homeIcons.js";
 
 /**
  * The home screen: painted background, logo, and a panel with the character
- * setup, the tower run and the way into online play (onlineScreen.ts). Images come from public/ui (built by scripts/make_ui.sh). Buttons are
+ * setup, the tower climb, the classic maze and the way into online play (onlineScreen.ts). Images come from public/ui (built by scripts/make_ui.sh). Buttons are
  * three-slice border images: the decorated ends keep their shape and only the
  * middle stretches. Everything is sized in em off a font size that follows the
  * window height, with a compact arrangement for landscape phones.
@@ -108,6 +108,9 @@ export interface HomeView {
   name: string;
   portrait?: string | undefined;
   error?: string | undefined;
+  /** Best climb of the tower: highest storey (from 1) and shards. */
+  climb?: { floor: number; shards: number } | null | undefined;
+  /** Best classic run (the tower run against CPUs). */
   best?: { score: number; floor: number } | null | undefined;
   /** Owns the full version: the store button says so. */
   premium?: boolean;
@@ -118,13 +121,14 @@ export interface HomeView {
 }
 
 export function homeHtml(v: HomeView): string {
-  const sub = v.best ? t("lobby.home.towerSubBest", { floor: v.best.floor, score: v.best.score }) : t("lobby.home.towerSubNew");
+  const climb = v.climb ? t("lobby.home.climbSubBest", { floor: v.climb.floor, shards: v.climb.shards }) : t("lobby.home.climbSubNew");
+  const classic = v.best ? t("lobby.home.towerSubBest", { floor: v.best.floor, score: v.best.score }) : t("lobby.home.towerSubNew");
   return `
     ${LOGO}
     <div class="hm-panel">
       <button class="hm-profile" id="lb-profile">${v.portrait ? `<img src="${v.portrait}" alt="" />` : ICONS.user}<span class="n">${escapeHtml(v.name)}</span><span class="s">${ICONS.user}${t("lobby.home.profile")}</span></button>
-      <button class="hm-big hm-blue" id="lb-local">${ICONS.tower}<span class="t"><b>${t("lobby.home.towerRun")}</b><small>${sub}</small></span>${ICONS.chevron}</button>
-      <button class="hm-big hm-yellow" id="lb-night">${ICONS.ghost}<span class="t"><b>${t("lobby.home.night")}</b><small>${t("lobby.home.nightSub", { ghosts: 8 })}</small></span>${ICONS.chevron}</button>
+      <button class="hm-big hm-blue" id="lb-climb">${ICONS.tower}<span class="t"><b>${t("lobby.home.climb")}</b><small>${climb}</small></span>${ICONS.chevron}</button>
+      <button class="hm-big hm-yellow" id="lb-local">${ICONS.key}<span class="t"><b>${t("lobby.home.towerRun")}</b><small>${classic}</small></span>${ICONS.chevron}</button>
       <button class="hm-stone hm-online" id="lb-online">${ICONS.swords}${t("lobby.home.online")}${v.online ? "" : `<span class="hm-soon">${t("lobby.home.soon")}</span>`}</button>
       <div class="hm-note ${v.error ? "err" : ""}" id="lb-home-notice">${v.error ?? ""}</div>
     </div>

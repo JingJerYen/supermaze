@@ -42,17 +42,12 @@ export class PlayerView {
   /** "This is you" arrow above the head; only the local player's view has one. */
   private marker: THREE.Mesh | null = null;
   private markerTime = 0;
-  /** The normal body (rig or box) and the ghost model that stands in for it during a chase. */
+  /** The body: the rig, or a box without one. */
   private readonly body = new THREE.Group();
-  private ghost: THREE.Object3D | null = null;
-  private ghostTime = 0;
-  private ghostDown = false;
   /** Iron cage shown while a trap holds the player; created the first time it is needed. */
   private cage: THREE.Group | null = null;
   private readonly cageDrop = new CageDrop();
   private caged = false;
-  /** Caught by a ghost: lying on the ground until the freeze ends. */
-  private downed = false;
   /** Piercing: the body is drawn see-through; its materials are copied the first time so other players sharing the model stay solid. */
   private seeThrough = false;
   private ownMaterials = false;
@@ -106,14 +101,6 @@ export class PlayerView {
       this.markerTime += dtSec;
       this.marker.position.y = t.height + t.length / 2 + Math.sin(this.markerTime * t.bobHz * Math.PI * 2) * t.bobAmp;
     }
-    if (this.ghost?.visible) {
-      const g = CLIENT_TUNING.ghostModel;
-      this.ghostTime += dtSec;
-      // Knocked down by the lights (night parade): it tips over onto the floor and stops bobbing.
-      const k = 1 - Math.exp(-g.fallPerSec * dtSec);
-      this.ghost.rotation.z += ((this.ghostDown ? Math.PI / 2 : 0) - this.ghost.rotation.z) * k;
-      this.ghost.position.y = this.ghostDown ? g.downHeight : g.hover + Math.sin(this.ghostTime * g.bobHz * Math.PI * 2) * g.bobAmp;
-    }
     if (this.cage) this.cageDrop.update(this.cage, this.caged, dtSec);
   }
 
@@ -124,26 +111,6 @@ export class PlayerView {
       this.cage = createCage();
       this.mesh.add(this.cage);
     }
-  }
-
-  /**
-   * Ghost look during a chase: the ghost.glb model floats in place of the
-   * character. Without the file the character is left untouched (no tinting;
-   * CLAUDE.md section 13).
-   */
-  setGhost(on: boolean): void {
-    if (on && !this.ghost) {
-      this.ghost = models.instantiate("ghost");
-      if (this.ghost) this.mesh.add(this.ghost);
-    }
-    if (!this.ghost) return;
-    this.ghost.visible = on;
-    this.body.visible = !on;
-  }
-
-  /** The ghost model lies on the floor (night parade: the lights knocked it down). */
-  setGhostDown(on: boolean): void {
-    this.ghostDown = on;
   }
 
   /** See-through while the pierce skill lasts. */
@@ -184,7 +151,7 @@ export class PlayerView {
   }
 
   /** Place the character at a world x/z on the ground (used while walking into the tower). */
-  setGhostPose(x: number, z: number, walking: boolean, dtSec: number): void {
+  setClimbPose(x: number, z: number, walking: boolean, dtSec: number): void {
     this.mesh.position.set(x, 0, z);
     this.setWalking(walking);
     this.rig?.mixer.update(dtSec);
@@ -227,38 +194,9 @@ export class PlayerView {
     this.oneShot = action;
   }
 
-  /**
-   * Caught by a ghost: the character falls over (the rig's `die` clip, held on
-   * its last frame) and gets back up when the freeze ends. Without a rig or
-   * the clip, the body is simply tipped onto its back.
-   */
-  setDowned(on: boolean): void {
-    if (on === this.downed) return;
-    this.downed = on;
-    const fall = this.rig?.clip("die") ?? null;
-    if (fall) {
-      if (on) {
-        this.oneShot?.stop();
-        this.oneShot = null;
-        this.base()?.fadeOut(0.1);
-        fall.reset();
-        fall.setLoop(THREE.LoopOnce, 1);
-        fall.clampWhenFinished = true;
-        fall.fadeIn(0.1).play();
-      } else {
-        fall.fadeOut(0.25);
-        this.base()?.reset().fadeIn(0.25).play();
-      }
-      return;
-    }
-    this.body.rotation.x = on ? -Math.PI / 2 : 0;
-    this.body.position.y = on ? 0.18 : 0;
-  }
-
   private setWalking(walking: boolean): void {
     if (!this.rig || walking === this.walking) return;
     this.walking = walking;
-    if (this.downed) return; // getting up resumes the right base clip
     if (this.oneShot) return; // the finished handler resumes the right base clip
     const from = walking ? this.rig.idle : this.rig.walk;
     const to = walking ? this.rig.walk : this.rig.idle;

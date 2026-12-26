@@ -95,8 +95,7 @@ class Canvas:
 
     def braid(self, cells, seed):
         """Open walls until no junction is a dead end: every junction gets at
-        least two ways out, so a chase can always go round (the night parade's
-        maps, CLAUDE.md 4.4). A dead end opens toward a neighbouring dead end
+        least two ways out, so you can always go round. A dead end opens toward a neighbouring dead end
         when it has one, otherwise toward any neighbour."""
         rnd = random.Random(seed)
         cells = set(cells)
@@ -456,7 +455,7 @@ def load_rows(map_id):
 
 
 def write_map(map_id, rows, time=240, participants=(2, 3, 4, 5, 6), switches=4, boxes=12, difficulty="hard", theme="stone", modes=None):
-    d = {"id": map_id, "name": map_id.replace("maze-", "Maze ").replace("night-", "Night "), "theme": theme}
+    d = {"id": map_id, "name": map_id.replace("maze-", "Maze "), "theme": theme}
     if difficulty is not None:
         d["difficulty"] = difficulty
     if modes is not None:

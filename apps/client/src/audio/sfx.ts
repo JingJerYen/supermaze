@@ -12,8 +12,6 @@ export const SOUND_FILES = {
   trap: "trap.wav",
   lightOn: "light-on.wav",
   lightOff: "light-off.wav",
-  caught: "caught.wav",
-  catch: "catch.wav",
   climb: "climb.wav",
   click: "click.wav",
 } as const;

@@ -1,16 +1,23 @@
 import type { SimEvent } from "./events.js";
-import { isGhost } from "./ghost.js";
 import type { SimulationState } from "./simulation.js";
 import type { Tuning } from "./tuning/index.js";
 import type { PlayerId } from "./types.js";
 
 /**
- * Achievements (CLAUDE.md section 4.3): badges for things done in a tower run.
+ * Achievements (CLAUDE.md section 4.3): badges for things done in the tower climb
+ * (judged in `climb/climbAchievements.ts`) and in the classic tower run (judged here).
  * Collection only; they change nothing in play. The ids are stable (a store's
  * achievement list may map onto them later) and the order here is the order
  * on the achievements page.
  */
 export const ACHIEVEMENT_IDS = [
+  "climbStone",
+  "climbCandy",
+  "climbSummit",
+  "climbOneGo",
+  "climbNoLamp",
+  "climbCombo",
+  "climbShards",
   "firstClimb",
   "champion",
   "speedClimb",
@@ -18,10 +25,6 @@ export const ACHIEVEMENT_IDS = [
   "darkClimb",
   "fullBag",
   "perfectRound",
-  "keyThief",
-  "multiCatch",
-  "trapGhost",
-  "packSurvivor",
   "lightsMaster",
   "teleport",
   "breaker",
@@ -39,8 +42,6 @@ export const ACHIEVEMENT_GOALS = {
   speedClimbSec: 60,
   /** lastSecond: seconds left on the clock when climbing, at most. */
   lastSecondSec: 10,
-  /** multiCatch: catches in one ghost event. */
-  multiCatch: 3,
   /** halfway: floor passed, at least. */
   halfwayFloor: 10,
 } as const;
@@ -50,16 +51,10 @@ export interface RoundTracker {
   earned: Set<AchievementId>;
   /** Switches flipped by the player. */
   switches: number;
-  /** Catches by the player in the ghost event under way. */
-  catchesThisEvent: number;
-  /** Ghost events in which everyone else hunted the player (ghost pack). */
-  packEvents: number;
-  /** The player was caught by a ghost this round. */
-  caught: boolean;
 }
 
 export function newRoundTracker(): RoundTracker {
-  return { earned: new Set(), switches: 0, catchesThisEvent: 0, packEvents: 0, caught: false };
+  return { earned: new Set(), switches: 0 };
 }
 
 /**
@@ -76,7 +71,6 @@ export function trackRound(
 ): AchievementId[] {
   const found: AchievementId[] = [];
   const sec = (s: number) => s * tuning.tickRate;
-  const self = next.players[me];
   for (const e of events) {
     switch (e.type) {
       case "towerClimbed":
@@ -88,21 +82,6 @@ export function trackRound(
         if (!next.lightsOn) found.push("darkClimb");
         if ((prev.players[me]?.items.length ?? 0) >= tuning.inventory.capacity) found.push("fullBag");
         break;
-      case "ghostStarted":
-        tr.catchesThisEvent = 0;
-        if (self && next.ghost.huntedTeamId === self.teamId) tr.packEvents++;
-        break;
-      case "playerCaught":
-        if (e.runnerId === me) tr.caught = true;
-        if (e.ghostId !== me) break;
-        if (e.stolenKeyId !== null) found.push("keyThief");
-        if (++tr.catchesThisEvent >= ACHIEVEMENT_GOALS.multiCatch) found.push("multiCatch");
-        break;
-      case "trapTriggered": {
-        const victim = next.players[e.playerId];
-        if (e.ownerId === me && e.playerId !== me && victim && isGhost(next.ghost, victim)) found.push("trapGhost");
-        break;
-      }
       case "lightsToggled":
         if (e.playerId === me && ++tr.switches >= Object.keys(next.switches).length) found.push("lightsMaster");
         break;
@@ -116,7 +95,6 @@ export function trackRound(
   }
   if (prev.status === "running" && next.status === "finished") {
     if ((next.result?.finalScores[me] ?? 0) >= ACHIEVEMENT_GOALS.perfectScore) found.push("perfectRound");
-    if (tr.packEvents > 0 && !tr.caught) found.push("packSurvivor");
   }
   const fresh = [...new Set(found)].filter((id) => !tr.earned.has(id));
   for (const id of fresh) tr.earned.add(id);

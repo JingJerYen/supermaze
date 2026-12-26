@@ -32,7 +32,7 @@ export function saveBest(best: TowerBest): void {
 
 /**
  * The highest tower run floor played in this browser. The full version lets a
- * run start on any floor up to it (CLAUDE.md section 4.1).
+ * run start on any floor up to it (CLAUDE.md section 4.4).
  */
 const REACHED_KEY = "supermaze.towerReached";
 
@@ -68,7 +68,7 @@ export function markRulesSeen(): void {
 
 /**
  * A brand-new player: never seen the rules and no tower record yet. Their
- * first press of the tower run button opens the rules instead (CLAUDE.md 4.1).
+ * first press of the tower run button opens the rules instead (CLAUDE.md 4.4).
  * Storage that cannot be read counts as not new, so nobody is shown the rules
  * on every press.
  */

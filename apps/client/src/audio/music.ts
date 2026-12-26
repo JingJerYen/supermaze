@@ -12,7 +12,7 @@ import { sfx } from "./sfx.js";
  * silent ends trimmed and its last seconds blended into its start, so it loops
  * smoothly too. It plays through the sound effects' master gain, so muting
  * silences both; it pauses with them while the page is hidden. The rate can be
- * raised a little for tension (a round's last seconds, a ghost chase).
+ * raised a little for tension (a round's last seconds, the climb's tide close below).
  */
 class Music {
   private ctx: AudioContext | null = null;

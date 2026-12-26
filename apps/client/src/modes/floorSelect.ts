@@ -8,7 +8,7 @@ import { floorModLines } from "./floorMods.js";
 
 /**
  * Full version only: pick the floor a tower run starts on, any floor up to
- * the highest one played (CLAUDE.md section 4.1). Picking the highest carries
+ * the highest one played (CLAUDE.md section 4.4). Picking the highest carries
  * on from there; a run that does not start on floor 1 keeps no best record.
  */
 export class FloorSelect {

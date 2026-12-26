@@ -1,9 +1,7 @@
 import { availableAction, canDiscard } from "./actions.js";
 import { boxAt, drawBoxTiles, drawItem, tileId, type BoxState, canDrawItem } from "./boxes.js";
-import { resolveCatches, type CatchRules } from "./catches.js";
 import type { SimEvent } from "./events.js";
 import { applyTimeStop, canUseSkill, castSkill, piercing, type SkillSlot } from "./skills.js";
-import { beginWarning, initialGhostState, isGhost, stepGhost, type GhostState } from "./ghost.js";
 import { movePlayer } from "./playerMove.js";
 import { pickUpNode, teamNodeCount, useOldestItem, type ItemWork } from "./items.js";
 import { createKeys, selectKeySpawns, unownedKeyAt, type KeyState } from "./keys.js";
@@ -36,29 +34,26 @@ export type StepWork = ItemWork & {
  * events out. Every rule lives here or in the modules it calls; clients only
  * render this state.
  *
- * This class runs the race to the tower (sections 3-13). Other kinds of round
- * extend it and override the protected hooks below (keyCount, chooseSwitches,
- * scheduleGhost, springTrap, hammerSwung, lightsToggled, afterMoves, catchRules, afterCatches,
- * decideEnd); everything else, from movement to items, is shared.
+ * This class runs the race to the tower (sections 3-13); the tower climb has
+ * its own simulation in climb/.
  */
 export class Simulation {
   readonly tuning: Tuning;
   readonly rng: SeededRandom;
   readonly grid: MapGrid;
-  protected readonly map: NormalizedMapData;
-  protected state: SimulationState;
+  private readonly map: NormalizedMapData;
+  private state: SimulationState;
   private readonly spawns: TilePos[];
   private spawnCursor = 0;
   private readonly timeLimitOverrideSec: number | undefined;
-  protected readonly teamMode: TeamMode;
-  protected readonly endWhenClimbed: PlayerId | undefined;
-  protected readonly startDark: boolean;
-  private readonly ghostPack: PlayerId | undefined;
+  private readonly teamMode: TeamMode;
+  private readonly endWhenClimbed: PlayerId | undefined;
+  private readonly startDark: boolean;
   private nextBoxIndex = 0;
   private nextPlaceableIndex = 0;
   private nextNodeIndex = 0;
   /** Points earned this tick by players other than the one being stepped (trap owners); applied after the player loop. */
-  protected pendingScores: { playerId: PlayerId; points: number }[] = [];
+  private pendingScores: { playerId: PlayerId; points: number }[] = [];
 
   constructor(options: SimulationOptions) {
     this.tuning = options.tuning ?? DEFAULT_TUNING;
@@ -78,7 +73,6 @@ export class Simulation {
     this.teamMode = options.teamMode ?? "teams";
     this.endWhenClimbed = this.teamMode === "solo" ? options.endWhenClimbed : undefined;
     this.startDark = options.startDark ?? false;
-    this.ghostPack = this.teamMode === "solo" ? options.ghostPack : undefined;
     this.state = {
       tick: 0,
       status: "lobby",
@@ -94,7 +88,6 @@ export class Simulation {
       boxes: {},
       placeables: {},
       nodes: {},
-      ghost: { phase: "idle", teamId: null, huntedTeamId: null, phaseEndsAtTick: 0, counts: {}, lastTeamId: null, intervalTicks: 0 },
       teamClimbTicks: {},
       winnerTeamId: null,
       result: null,
@@ -103,7 +96,7 @@ export class Simulation {
   }
 
   /** Round length for the current number of participants, in ticks. Fixed once the round starts. */
-  protected timeLimitTicks(): number {
+  private timeLimitTicks(): number {
     const extra = Math.max(0, Object.keys(this.state.players).length - 2) * this.tuning.round.extraSecPerParticipant;
     const sec = this.timeLimitOverrideSec ?? this.map.timeLimitSec + extra;
     return Math.max(1, Math.round(sec * this.tuning.tickRate));
@@ -133,8 +126,6 @@ export class Simulation {
       frozenUntilTick: 0,
       frozenBy: null,
       teleportImmunity: null,
-      protectedUntilTick: 0,
-      keyScored: false,
       skill: p.skill ?? null,
       skill2: p.skill2 ?? null,
       skillEffects: [],
@@ -175,9 +166,9 @@ export class Simulation {
    */
   start(): SimEvent[] {
     if (this.state.status !== "lobby") return [];
-    const count = this.keyCount();
-    const switches = this.chooseSwitches();
-    // The opening fly-in comes first and is not part of the round: the clock and the ghost schedule start after it.
+    const count = Object.keys(this.state.players).length * this.tuning.keys.perParticipant;
+    const switches = createLightSwitches(this.rng, this.grid, this.map.spawns.lightSwitches, this.map.lightSwitchCount);
+    // The opening fly-in comes first and is not part of the round: the clock starts after it.
     const introTicks = Math.round(this.tuning.round.introSec * this.tuning.tickRate);
     const clockStart = this.state.tick + introTicks;
     this.state = {
@@ -188,54 +179,14 @@ export class Simulation {
       freezeUntilTick: clockStart + Math.round(this.tuning.round.startFreezeSec * this.tuning.tickRate),
       switches,
       lightsOn: !this.startDark,
-      // Solo: the hunted player's team is their own id.
-      ghost: this.initialGhost(clockStart),
     };
     this.spawnKeys(count);
     // The map's own box count when it has one, otherwise so many per participant (section 9).
-    this.spawnBoxes(this.map.itemBoxCount ?? this.keyCount() * this.tuning.itemBoxes.perParticipant);
+    this.spawnBoxes(this.map.itemBoxCount ?? count * this.tuning.itemBoxes.perParticipant);
     this.placeFixtures();
     this.reserveTiles();
     return [{ type: "roundStarted", tick: this.state.tick, keyCount: count }];
   }
-
-  /** Keys for the round: one per participant (section 5). Boxes default to so many per key holder too. */
-  protected keyCount(): number {
-    return Object.keys(this.state.players).length * this.tuning.keys.perParticipant;
-  }
-
-  /** The round's light switches: the map's even number of them, drawn from its candidates (section 8). */
-  protected chooseSwitches(): Record<string, LightSwitchState> {
-    return createLightSwitches(this.rng, this.grid, this.map.spawns.lightSwitches, this.map.lightSwitchCount);
-  }
-
-  /** Ghost-tag state at the start: the schedule's first warning, after the opening fly-in (section 13). */
-  protected initialGhost(clockStart: Tick): GhostState {
-    // Solo: the hunted player's team is their own id.
-    return initialGhostState(clockStart, this.tuning, this.timeLimitTicks(), this.ghostPack ?? null);
-  }
-
-  /** Advance the ghost-tag schedule by a tick (section 13). */
-  protected scheduleGhost(ghost: GhostState, tick: Tick): { ghost: GhostState; events: SimEvent[] } {
-    return stepGhost(ghost, this.state.players, tick, this.tuning, this.state.endsAtTick);
-  }
-
-  /** How catches are treated (section 13). */
-  protected catchRules(): CatchRules {
-    return { stealKeys: true, heldGhostsCatch: true };
-  }
-
-  /** Called once every player has moved and acted this tick, before the catches; `players` is the working copy. */
-  protected afterMoves(_players: Record<PlayerId, PlayerState>, _tick: Tick, _events: SimEvent[]): void {}
-
-  /** Called with the runners caught this tick, after the catches; `players` is the working copy. */
-  protected afterCatches(_players: Record<PlayerId, PlayerState>, _caught: PlayerId[], _tick: Tick, _events: SimEvent[]): void {}
-
-  /** Called after `p` swung a hammer this tick (it has already broken whatever placeable was ahead). */
-  protected hammerSwung(_work: StepWork, _p: PlayerState, _tick: Tick): void {}
-
-  /** Called after a light switch flipped the lights this tick; `work.lightsOn` is the new state. */
-  protected lightsToggled(_work: StepWork, _playerId: PlayerId, _tick: Tick): void {}
 
   /** Fix where placeables may not go this round: once, here, never per tick (section 9). */
   private reserveTiles(): void {
@@ -273,7 +224,7 @@ export class Simulation {
   }
 
   /** Place `count` new boxes on free candidates: no box there and nobody standing on it. */
-  protected spawnBoxes(count: number, players: Record<PlayerId, PlayerState> = this.state.players, strict = true): string[] {
+  private spawnBoxes(count: number, players: Record<PlayerId, PlayerState> = this.state.players, strict = true): string[] {
     if (count <= 0) return [];
     const occupied = new Set<string>(Object.values(this.state.boxes).map((b) => tileId(b.pos)));
     for (const p of Object.values(players)) occupied.add(tileId(p.mover.from));
@@ -315,14 +266,6 @@ export class Simulation {
     // Start freeze (section 4): the world keeps ticking but no player moves, picks up or acts.
     const startFrozen = this.state.status === "running" && tick < this.state.freezeUntilTick;
 
-    // Ghost-tag schedule advances first so this tick's movement uses the right roles and speeds.
-    let ghost = this.state.ghost;
-    if (this.state.status === "running") {
-      const g = this.scheduleGhost(ghost, tick);
-      ghost = g.ghost;
-      work.events.push(...g.events);
-    }
-
     // Placeables time out first so nothing acts on a stale one this tick (section 9).
     for (const pl of Object.values(work.placeables)) {
       if (!pl.permanent && pl.expiresAtTick <= tick) {
@@ -332,7 +275,7 @@ export class Simulation {
     }
 
     const timeStops: { casterId: PlayerId; until: Tick }[] = [];
-    const moveCtx = { tick, status: this.state.status, freezeUntilTick: this.state.freezeUntilTick, ghost, placeables: work.placeables };
+    const moveCtx = { tick, status: this.state.status, freezeUntilTick: this.state.freezeUntilTick, placeables: work.placeables };
 
     // Sorted ids make simultaneous pickups resolve identically on every replay.
     for (const id of Object.keys(this.state.players).sort()) {
@@ -350,7 +293,6 @@ export class Simulation {
         continue;
       }
 
-      const ghostly = isGhost(ghost, p);
       if (tick >= p.frozenUntilTick) {
         const before = p.mover.from;
         p = { ...p, mover: movePlayer(this.grid, this.tuning, moveCtx, p, input) };
@@ -361,8 +303,7 @@ export class Simulation {
       }
 
       if (this.state.status === "running") {
-        // Ghosts cannot collect anything while the chase is on (section 13).
-        if (!ghostly) p = this.pickUps(work, p, id, tick);
+        p = this.pickUps(work, p, id, tick);
 
         if (input.action) {
           work.players[id] = p; // the action decision must see this player's current tile
@@ -377,7 +318,6 @@ export class Simulation {
               players: work.players,
               boxes: work.boxes,
               keys: work.keys,
-              ghost,
             },
             p,
             this.tuning.inventory.capacity,
@@ -407,15 +347,12 @@ export class Simulation {
             work.lightsOn = !work.lightsOn;
             p = { ...p, score: p.score + this.tuning.scoring.lightSwitch };
             work.events.push({ type: "lightsToggled", tick, playerId: id, switchId: sw.id, lightsOn: work.lightsOn });
-            this.lightsToggled(work, id, tick);
           } else if (action === "pickUpNode") {
             p = pickUpNode(work, p);
           } else if (action === "useItem") {
-            const swung = p.items[0] === "hammer";
             p = useOldestItem(this.grid, this.tuning, work, p);
-            if (swung) this.hammerSwung(work, p, tick);
           }
-        } else if (input.discard && canDiscard({ tick, freezeUntilTick: this.state.freezeUntilTick, ghost }, p)) {
+        } else if (input.discard && canDiscard({ tick, freezeUntilTick: this.state.freezeUntilTick }, p)) {
           const item = p.items[0] as ItemKind;
           p = { ...p, items: p.items.slice(1) };
           work.events.push({ type: "itemDiscarded", tick, playerId: id, item });
@@ -426,7 +363,6 @@ export class Simulation {
           lightsOn: work.lightsOn,
           running: true,
           placeables: work.placeables,
-          ghost,
           capacity: this.tuning.inventory.capacity,
         };
         // One cast a tick: the first slot when both are pressed together.
@@ -451,14 +387,6 @@ export class Simulation {
       if (scorer) players[s.playerId] = { ...scorer, score: scorer.score + s.points };
     }
     this.pendingScores = [];
-    this.afterMoves(players, tick, work.events);
-
-    // Catches: a ghost overlapping an unprotected runner freezes them and empties their bag.
-    if (this.state.status === "running") {
-      const c = resolveCatches(players, work.keys, ghost, tick, this.tuning, work.events, this.catchRules());
-      work.keys = c.keys;
-      this.afterCatches(players, c.caught, tick, work.events);
-    }
 
     // Team completion: every member on the tower. The first complete team wins (CLAUDE.md section 3).
     // Solo rounds have no such moment; their winner is the top score at the end.
@@ -489,7 +417,6 @@ export class Simulation {
       lightsOn: work.lightsOn,
       placeables: work.placeables,
       nodes: work.nodes,
-      ghost,
       towerArrivals,
       teamClimbTicks,
       winnerTeamId,
@@ -513,7 +440,7 @@ export class Simulation {
    * Whether the round ends this tick, and how (section 3): all but one on the
    * tower, the waited-on player climbed (tower run), or the time ran out.
    */
-  protected decideEnd(
+  private decideEnd(
     players: Record<PlayerId, PlayerState>,
     tick: Tick,
     endsAtTick: Tick,
@@ -544,7 +471,7 @@ export class Simulation {
     if (trap?.kind === "trap" && p.shielded) {
       // The amulet takes the trap: it springs and is gone, nobody is held and nobody scores.
       delete work.placeables[trap.id];
-      work.events.push({ type: "shieldBlocked", tick, playerId: p.id, by: "trap" });
+      work.events.push({ type: "shieldBlocked", tick, playerId: p.id });
       p = { ...p, shielded: false };
     } else if (trap?.kind === "trap") {
       p = this.springTrap(work, p, trap, tick);
@@ -561,7 +488,7 @@ export class Simulation {
   }
 
   /** `p` walked onto `trap` without an amulet: it springs and is gone, and holds them (section 10.4). */
-  protected springTrap(work: ItemWork, p: PlayerState, trap: PlaceableState, tick: Tick): PlayerState {
+  private springTrap(work: ItemWork, p: PlayerState, trap: PlaceableState, tick: Tick): PlayerState {
     delete work.placeables[trap.id];
     const frozenUntilTick = tick + Math.round(this.tuning.placeables.trapFreezeSec * this.tuning.tickRate);
     // The owner scores only for catching another team; trapping yourself or a teammate is worth nothing.
@@ -585,8 +512,7 @@ export class Simulation {
       const key = unownedKeyAt(work.keys, p.mover.from);
       if (key) {
         work.keys = { ...work.keys, [key.id]: { ...key, ownerId: id } };
-        // The finder's score is given once per round: a key found after being robbed is worth nothing more.
-        p = { ...p, keyId: key.id, keyScored: true, score: p.score + (p.keyScored ? 0 : this.tuning.scoring.keyFound) };
+        p = { ...p, keyId: key.id, score: p.score + this.tuning.scoring.keyFound };
         work.events.push({ type: "keyPickedUp", tick, playerId: id, keyId: key.id });
       }
     }
@@ -617,22 +543,6 @@ export class Simulation {
   /** Whether `p` could throw away its oldest item right now. */
   canDiscard(p: PlayerState): boolean {
     return canDiscard(this.state, p);
-  }
-
-  /** Whether `p` is currently a ghost. */
-  isGhost(p: PlayerState): boolean {
-    return isGhost(this.state.ghost, p);
-  }
-
-  /**
-   * Developer shortcut: start the next ghost event now with a short warning.
-   * Only acts while the schedule is idle so the fair rotation is untouched.
-   */
-  debugForceGhost(warningSec = 3): SimEvent[] {
-    if (this.state.status !== "running" || this.state.ghost.phase !== "idle") return [];
-    const { ghost, events } = beginWarning(this.state.ghost, this.state.players, this.state.tick, this.tuning, Math.round(warningSec * this.tuning.tickRate));
-    this.state = { ...this.state, ghost };
-    return events;
   }
 
   getState(): Readonly<SimulationState> {

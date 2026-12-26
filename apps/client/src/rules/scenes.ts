@@ -36,9 +36,6 @@ export function ruleText(scene: DemoScene, tuning: Tuning): string[] {
     doorSec: tuning.placeables.lifetimeSec.oneWayDoor,
     trapSec: tuning.placeables.lifetimeSec.trap,
     trapFreezeSec: tuning.placeables.trapFreezeSec,
-    caughtFreezeSec: tuning.ghostEvent.caughtFreezeSec,
-    ghostWarningSec: tuning.ghostEvent.warningSec,
-    ghostDurationSec: tuning.ghostEvent.durationSec,
     floors: tuning.towerRun.floors.length,
   };
   return scene.text.map((line) => fill(line, values));
@@ -55,12 +52,11 @@ const weights = (...kinds: ItemKind[]): Tuning["itemBoxes"]["weights"] => {
   return w;
 };
 
-/** Demos start at once (no 3-2-1) and, unless a scene says otherwise, without boxes or ghost events. */
+/** Demos start at once (no 3-2-1) and, unless a scene says otherwise, without boxes. */
 const quiet = (base: Tuning): Tuning => ({
   ...base,
   round: { ...base.round, startFreezeSec: 0, introSec: 0 },
   itemBoxes: { ...base.itemBoxes, perParticipant: 0 },
-  ghostEvent: { ...base.ghostEvent, intervalSec: 9999 },
 });
 
 type Tile = [x: number, y: number, layer?: "road" | "wallTop"];
@@ -84,7 +80,7 @@ const map = (
 });
 
 /** Card ids as the dictionary spells them (`rules.<id>.title`, `.line1`…`.line3`). */
-type CardId = "goal" | "move" | "levels" | "bag" | "obstacleHammer" | "door" | "trap" | "teleport" | "fixtures" | "lights" | "ghost" | "scoring" | "towerRun";
+type CardId = "goal" | "move" | "levels" | "bag" | "obstacleHammer" | "door" | "trap" | "teleport" | "fixtures" | "lights" | "scoring" | "towerRun";
 
 /** A card's title and lines in the page's language, placeholders still unfilled (`ruleText` fills them). */
 const card = (id: CardId): Pick<DemoScene, "title" | "text"> => ({
@@ -375,25 +371,6 @@ export const RULE_SCENES: DemoScene[] = [
     expect: ["lightsToggled", "lightsToggled"],
   },
   {
-    id: "ghost",
-    ...card("ghost"),
-    map: map("ghost", RING, { keys: [[2, 3], [8, 3]] }),
-    participants: duo,
-    me: "me",
-    teamMode: "teams",
-    seed: 1,
-    tuning: (base) => ({
-      ...quiet(base),
-      ghostEvent: { ...base.ghostEvent, intervalSec: 1.5, warningSec: 3, durationSec: 7, caughtFreezeSec: 2.5 },
-    }),
-    scripts: {
-      me: [{ do: "wait", sec: 1 }, { do: "goto", x: 1, y: 5 }, { do: "wait", sec: 2.4 }, { do: "goto", x: 1, y: 1 }, { do: "goto", x: 9, y: 1 }, { do: "goto", x: 9, y: 5 }],
-      foe: [{ do: "wait", sec: 4.5 }, { do: "chase", id: "me", sec: 6 }],
-    },
-    holdSec: 2.5,
-    expect: ["ghostWarning", "ghostStarted", "playerCaught"],
-  },
-  {
     id: "scoring",
     ...card("scoring"),
     map: map("scoring", RING, { keys: [[9, 5]] }),
@@ -410,7 +387,6 @@ export const RULE_SCENES: DemoScene[] = [
     table: (tuning) => [
       [t("rules.table.placement"), tuning.scoring.towerPlacement.join(" / ")],
       [t("rules.table.keyFound"), `+${tuning.scoring.keyFound}`],
-      [t("rules.table.ghostCatch"), `+${tuning.scoring.ghostCatch}`],
       [t("rules.table.trapCatch"), `+${tuning.scoring.trapCatch}`],
       [t("rules.table.lightSwitch"), `+${tuning.scoring.lightSwitch}`],
       [t("rules.table.leftoverItem"), `+${tuning.scoring.leftoverItem}`],
@@ -454,7 +430,7 @@ export const RULE_SCENES: DemoScene[] = [
   },
 ];
 
-/** One row per special floor rule: which floors have it (tower run, section 4.1). */
+/** One row per special floor rule: which floors have it (tower run, section 4.4). */
 function specialRows(floors: readonly TowerFloor[]): [string, string][] {
   const kinds = [...new Set(floors.flatMap((f) => f.mods))];
   return kinds.map((m) => {

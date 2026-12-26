@@ -23,6 +23,7 @@ const SKY_FRAG = /* glsl */ `
   uniform float repeats;
   uniform float span;
   uniform float horizonV;
+  uniform float opacity;
   varying vec3 vDir;
   void main() {
     vec3 d = normalize(vDir);
@@ -36,7 +37,7 @@ const SKY_FRAG = /* glsl */ `
       vec3 p = texture2D(pano, vec2(u, clamp(v, 0.002, 0.998))).rgb;
       c = mix(c, p, 1.0 - smoothstep(0.9, 1.0, v));
     }
-    gl_FragColor = vec4(c, 1.0);
+    gl_FragColor = vec4(c, opacity);
     #include <colorspace_fragment>
   }
 `;
@@ -92,18 +93,20 @@ export interface Backdrop {
   dispose(): void;
 }
 
-/**
- * What lies around the maze (CLAUDE.md 14): a sky dome in the theme's colours
- * and a wide ground the maze stands on, fading into the horizon colour far out,
- * so the maze sits in a landscape instead of floating in a flat colour. Both
- * are unlit shaders (two draw calls) and hide while the lights are out.
- */
-export function createBackdrop(theme: Theme, mapWidth: number, mapHeight: number): Backdrop {
-  const b = CLIENT_TUNING.backdrop;
-  const [top, mid, horizon] = [theme.sky[0] ?? 0, theme.sky[1] ?? theme.sky[0] ?? 0, theme.sky[theme.sky.length - 1] ?? 0];
-  const group = new THREE.Group();
+export interface Sky {
+  mesh: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  dispose(): void;
+}
 
-  const sky = new THREE.Mesh(
+/**
+ * The theme's sky dome, centred on the camera: a gradient, with the panorama
+ * wrapped round the horizon once it has loaded. `fading` lets it be laid over
+ * another sky through its `opacity` uniform.
+ */
+export function createSky(theme: Theme, fading = false): Sky {
+  const b = CLIENT_TUNING.backdrop;
+  const [top, mid, horizon] = [theme.sky[0] ?? 0, theme.sky[1] ?? theme.sky[0] ?? 0, horizonColor(theme)];
+  const mesh = new THREE.Mesh(
     new THREE.SphereGeometry(1, 32, 16),
     new THREE.ShaderMaterial({
       vertexShader: SKY_VERT,
@@ -118,14 +121,17 @@ export function createBackdrop(theme: Theme, mapWidth: number, mapHeight: number
         repeats: { value: b.panoramaRepeats },
         span: { value: 1 },
         horizonV: { value: theme.panorama?.horizonV ?? 0 },
+        opacity: { value: 1 },
       },
       side: THREE.BackSide,
       depthWrite: false,
+      transparent: fading,
     }),
   );
-  sky.frustumCulled = false;
-  sky.renderOrder = -10;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -10;
   let pano: THREE.Texture | null = null;
+  let disposed = false;
   if (theme.panorama) {
     // Optional: until (or unless) it loads, the gradient alone.
     new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}backdrops/${theme.panorama.file}`, (tex) => {
@@ -135,7 +141,7 @@ export function createBackdrop(theme: Theme, mapWidth: number, mapHeight: number
       tex.generateMipmaps = false;
       tex.minFilter = THREE.LinearFilter;
       const img = tex.image as { width: number; height: number };
-      const u = sky.material.uniforms;
+      const u = mesh.material.uniforms;
       u.pano!.value = tex;
       // Square pixels: one copy spans 360 / repeats degrees across, so this many up.
       u.span!.value = (2 * Math.PI) / b.panoramaRepeats / (img.width / img.height);
@@ -144,10 +150,23 @@ export function createBackdrop(theme: Theme, mapWidth: number, mapHeight: number
       else pano = tex;
     });
   }
-  let disposed = false;
+  return {
+    mesh,
+    dispose() {
+      disposed = true;
+      pano?.dispose();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    },
+  };
+}
 
-  const cx = (mapWidth - 1) / 2;
-  const cz = (mapHeight - 1) / 2;
+/** The colour the sky has at the horizon, which land and sea fade into. */
+export const horizonColor = (theme: Theme): number => theme.sky[theme.sky.length - 1] ?? 0;
+
+/** The theme's land as a wide disc round (`cx`, `cz`), all horizon colour far out; it starts fading at `fadeStart` tiles. */
+export function createGround(theme: Theme, cx: number, cz: number, fadeStart: number): THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial> {
+  const b = CLIENT_TUNING.backdrop;
   const g = theme.ground;
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(b.groundRadius, 64).rotateX(-Math.PI / 2),
@@ -157,32 +176,41 @@ export function createBackdrop(theme: Theme, mapWidth: number, mapHeight: number
       uniforms: {
         base: { value: hex(g.base) },
         alt: { value: hex(g.alt) },
-        horizon: { value: hex(horizon) },
+        horizon: { value: hex(horizonColor(theme)) },
         lineColor: { value: hex(g.line ?? 0) },
         lineEvery: { value: g.lineEvery ?? 0 },
         centre: { value: new THREE.Vector2(cx, cz) },
         stretch: { value: new THREE.Vector2(g.stretch?.[0] ?? 1, g.stretch?.[1] ?? 1) },
         scale: { value: g.scale },
-        fadeStart: { value: Math.hypot(mapWidth, mapHeight) / 2 + b.fadeStartTiles },
+        fadeStart: { value: fadeStart },
         fadeEnd: { value: b.fadeEndTiles },
       },
     }),
   );
   ground.position.set(cx, b.groundY, cz);
-  group.add(sky, ground);
+  return ground;
+}
 
+/**
+ * What lies around the maze (CLAUDE.md 14): a sky dome in the theme's colours
+ * and a wide ground the maze stands on, fading into the horizon colour far out,
+ * so the maze sits in a landscape instead of floating in a flat colour. Both
+ * are unlit shaders (two draw calls) and hide while the lights are out.
+ */
+export function createBackdrop(theme: Theme, mapWidth: number, mapHeight: number): Backdrop {
+  const group = new THREE.Group();
+  const sky = createSky(theme);
+  const ground = createGround(theme, (mapWidth - 1) / 2, (mapHeight - 1) / 2, Math.hypot(mapWidth, mapHeight) / 2 + CLIENT_TUNING.backdrop.fadeStartTiles);
+  group.add(sky.mesh, ground);
   return {
     group,
     setDark(dark) {
       group.visible = !dark;
     },
     dispose() {
-      disposed = true;
-      pano?.dispose();
-      for (const m of [sky, ground]) {
-        m.geometry.dispose();
-        m.material.dispose();
-      }
+      sky.dispose();
+      ground.geometry.dispose();
+      ground.material.dispose();
     },
   };
 }

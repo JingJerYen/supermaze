@@ -18,7 +18,7 @@
 - [x] Capacitor 8 與外掛的 JS 端：`@capacitor/app`、`@revenuecat/purchases-capacitor`（`apps/client/package.json`；`@capacitor-community/admob` 已於 2026-10-04 移除）。
 - [x] 完整版接 RevenueCat；網頁版維持佔位（`apps/client/src/monetize/`）。沒有廣告（2026-10-04 拿掉 AdMob）。
 - [x] 返回鍵（`apps/client/src/native/backButton.ts`）。
-- [x] 上架版建置 `npm run build:release`：關閉連線對戰（顯示「即將推出」）、關閉 F3／F4 除錯工具。
+- [x] 上架版建置 `npm run build:release`：關閉連線對戰（顯示「即將推出」）、關閉 F3 除錯工具。
 - [x] 隱私權政策頁 `apps/client/public/privacy.html`（中英文，GitHub Pages 部署後就有網址）。
 - [x] 商店頁文字與表單答案草稿 `docs/store-listing.md`。
 - [x] `capacitor.config.ts` 與原生專案 `apps/client/android/`（2026-10-01）。
@@ -44,7 +44,6 @@
 
 - [ ] 背景音樂（`apps/client/public/music/`，README 有提示詞）。
 - [ ] 八個音效（`apps/client/public/sounds/`）。
-- [ ] 鬼的模型（`apps/client/public/models/ghost.glb`）。
 - [ ] 英文角色預設名（`apps/client/src/characterNames.ts`）。
 
 ## 六、封閉測試 → 正式上架

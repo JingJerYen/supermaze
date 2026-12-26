@@ -1,7 +1,10 @@
 import { capName, type LobbyMessage, type LobbyNotice, type TeamMode } from "@supermaze/protocol";
 import { unseenAchievements } from "../achievements/store.js";
+import type { ClimbBest } from "../climb/progress.js";
+import { floorNumber } from "../climb/words.js";
 import { nextLocale, switchLocale, t } from "../i18n/index.js";
 import { isPremium } from "../monetize/premium.js";
+import type { TowerBest } from "../modes/towerProgress.js";
 import type { JoinRequest } from "../net/connection.js";
 import { HOME_CSS, homeHtml } from "./homeScreen.js";
 import { ONLINE_CSS, onlineAvailable, onlineHtml } from "./onlineScreen.js";
@@ -36,10 +39,10 @@ const CSS = `
 
 export interface LobbyUiHandlers {
   onJoin(req: JoinRequest): void;
-  /** Single-player tower run against CPUs, run inside the page. */
+  /** The tower climb, the main single-player game (section 4.1). */
+  onClimb(): void;
+  /** Classic maze: the tower run against CPUs, run inside the page (section 4.4). */
   onTowerRun(): void;
-  /** Single-player night parade (section 4.4). */
-  onNight(): void;
   /** Open the online page (only when this build has online play). */
   onOnline(): void;
   /** Back to the home screen from the online page. */
@@ -110,9 +113,9 @@ export class LobbyUi {
   }
 
   /** `best` is the tower-run record shown next to its button. */
-  showHome(profile: { name: string; character: string | null }, error?: string, best?: { score: number; floor: number } | null): void {
+  showHome(profile: { name: string; character: string | null }, error?: string, best?: { climb: ClimbBest | null; classic: TowerBest | null }): void {
     const online = onlineAvailable();
-    this.showPage(homeHtml({ name: profile.name, portrait: profile.character ? this.faces.get(profile.character) : undefined, error, best, premium: isPremium(), online, achievementsNew: unseenAchievements().length > 0 }));
+    this.showPage(homeHtml({ name: profile.name, portrait: profile.character ? this.faces.get(profile.character) : undefined, error, climb: best?.climb ? { floor: floorNumber(best.climb.row), shards: best.climb.shards } : null, best: best?.classic ?? null, premium: isPremium(), online, achievementsNew: unseenAchievements().length > 0 }));
     this.card.querySelector("#lb-rules")!.addEventListener("click", () => this.handlers.onRules());
     this.card.querySelector("#lb-store")!.addEventListener("click", () => this.handlers.onStore());
     this.card.querySelector("#lb-ach")!.addEventListener("click", () => this.handlers.onAchievements());
@@ -120,7 +123,7 @@ export class LobbyUi {
     this.card.querySelector("#lb-lang")!.addEventListener("click", () => switchLocale(nextLocale()));
     this.card.querySelector("#lb-profile")!.addEventListener("click", () => this.handlers.onProfile());
     this.card.querySelector("#lb-local")!.addEventListener("click", () => this.handlers.onTowerRun());
-    this.card.querySelector("#lb-night")!.addEventListener("click", () => this.handlers.onNight());
+    this.card.querySelector("#lb-climb")!.addEventListener("click", () => this.handlers.onClimb());
     this.card.querySelector("#lb-online")!.addEventListener("click", () => {
       if (online) this.handlers.onOnline();
       else this.setNotice("#lb-home-notice", t("lobby.home.onlineSoon"));

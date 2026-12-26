@@ -41,8 +41,6 @@ export interface GameMode {
   results(): ResultsActions;
   /** Leave the match from the on-screen exit button; absent when there is nowhere to go. */
   exit?(): void;
-  /** Developer command (F4 forces a ghost event). Optional. */
-  debug?(cmd: "ghost"): void;
 }
 
 /** Tiles that may host a light switch this round, as "x,y". */

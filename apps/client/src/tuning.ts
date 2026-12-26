@@ -197,10 +197,9 @@ export const CLIENT_TUNING = {
      * ending) is looped by blending its last this-many seconds into its start.
      */
     musicLoopBlendSec: 1.5,
-    /** Playback rate in a round's last `musicHurrySec` seconds, and while a ghost chase is on: faster and a little higher. */
+    /** Playback rate in a round's last `musicHurrySec` seconds,: faster and a little higher. */
     musicHurryRate: 1.1,
     musicHurrySec: 30,
-    musicGhostRate: 1.06,
     /** Seconds to ease the rate in and out. */
     musicRateEaseSec: 0.8,
   },
@@ -240,7 +239,7 @@ export const CLIENT_TUNING = {
     soloSelfColor: 0xffd23f,
     soloOtherColor: 0xff6b6b,
   },
-  /** Ads and the full version (CLAUDE.md section 4.1). */
+  /** Ads and the full version (CLAUDE.md section 4.4). */
     /** The tower run's pierce skill: the character turns see-through while it lasts. */
   pierce: {
     opacity: 0.45,
@@ -296,21 +295,6 @@ export const CLIENT_TUNING = {
     maxRing: 0.3,
     /** How fast the offsets settle, per second. */
     easePerSec: 12,
-  },
-  /** Night parade: the last seconds of the lights a switch turned on (render/flicker.ts). */
-  nightLights: {
-    flickerSec: 3,
-    /** Flickers per second. */
-    flickerHz: 5,
-  },
-  ghostModel: {
-    /** How high the ghost model floats above the tile, world units, plus a slow bob. */
-    hover: 0.12,
-    bobAmp: 0.05,
-    bobHz: 0.7,
-    /** Night parade, knocked down by the lights: how fast it tips over (per second) and how high it lies. */
-    fallPerSec: 6,
-    downHeight: 0.25,
   },
   keyBeam: {
     /** World units above the key. */

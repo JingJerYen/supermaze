@@ -18,6 +18,7 @@ const CSS = `
 .rs-rules *{box-sizing:border-box}
 .rs-rules h2{font-size:clamp(17px,2.6vh,21px);font-weight:500;margin:0;color:#ffd23f}
 .rs-rules-page{font-size:12px;color:#c9d2e3}
+.rs-rules-scope{font-size:12px;color:#ffe08a}
 .rs-rules-first{font-size:13px;color:#7fe0a0;font-weight:600}
 .rs-rules-text{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;font-size:clamp(13px,2.2vh,15px);line-height:1.55;color:#e8ecf4}
 .rs-rules-text p{margin:0}
@@ -74,6 +75,7 @@ export class RulesScreen {
     this.panel.innerHTML = `
       ${this.onStart ? `<div class="rs-rules-first"></div>` : ""}
       <div class="rs-rules-page"></div>
+      ${index === 0 ? `<div class="rs-rules-scope">${t("rules.screen.scope")}</div>` : ""}
       <h2></h2>
       <div class="rs-rules-text"></div>
       <div class="rs-rules-nav"><button id="rs-prev"></button><button id="rs-next" class="primary"></button></div>

@@ -48,34 +48,6 @@ describe("round achievements", () => {
     expect(trackRound(newRoundTracker(), prev, next, events, "me", NO_FREEZE)).toEqual([]);
   });
 
-  it("a ghost stealing a key, and three catches in one event", () => {
-    const s = running();
-    const tr = newRoundTracker();
-    const caught = (n: number, stolen: string | null): SimEvent => ({ type: "playerCaught", tick: n, ghostId: "me", runnerId: `r${n}`, frozenUntilTick: n + 1, stolenKeyId: stolen });
-    expect(trackRound(tr, s, s, [{ type: "ghostStarted", tick: 1, teamId: "me", endsAtTick: 99 }, caught(1, "k0")], "me", NO_FREEZE)).toEqual(["keyThief"]);
-    expect(trackRound(tr, s, s, [caught(2, null)], "me", NO_FREEZE)).toEqual([]);
-    expect(trackRound(tr, s, s, [caught(3, null)], "me", NO_FREEZE)).toEqual(["multiCatch"]);
-    // Earned once a round.
-    expect(trackRound(tr, s, s, [caught(4, "k1")], "me", NO_FREEZE)).toEqual([]);
-  });
-
-  it("catches in separate events do not add up", () => {
-    const s = running();
-    const tr = newRoundTracker();
-    const caught = (n: number): SimEvent => ({ type: "playerCaught", tick: n, ghostId: "me", runnerId: "cpu", frozenUntilTick: n, stolenKeyId: null });
-    trackRound(tr, s, s, [{ type: "ghostStarted", tick: 1, teamId: "me", endsAtTick: 9 }, caught(1), caught(2)], "me", NO_FREEZE);
-    expect(trackRound(tr, s, s, [{ type: "ghostStarted", tick: 20, teamId: "me", endsAtTick: 29 }, caught(21)], "me", NO_FREEZE)).toEqual([]);
-  });
-
-  it("your trap catching a ghost", () => {
-    const s = running();
-    const next = { ...s, ghost: { ...s.ghost, phase: "active" as const, teamId: "cpu" } };
-    const ev: SimEvent = { type: "trapTriggered", tick: 1, playerId: "cpu", placeableId: "p0", frozenUntilTick: 9, ownerId: "me", ownerScored: true };
-    expect(trackRound(newRoundTracker(), s, next, [ev], "me", NO_FREEZE)).toEqual(["trapGhost"]);
-    // Not a ghost: nothing.
-    expect(trackRound(newRoundTracker(), s, s, [ev], "me", NO_FREEZE)).toEqual([]);
-  });
-
   it("every switch flipped by you", () => {
     const s = running();
     const tr = newRoundTracker();
@@ -95,20 +67,11 @@ describe("round achievements", () => {
     expect(trackRound(newRoundTracker(), s, s, [{ type: "teleported", tick: 1, playerId: "me", fromNodeId: "n0", toNodeId: "n1" }], "me", NO_FREEZE)).toEqual(["teleport"]);
   });
 
-  it("at the end: a perfect score, and coming through a ghost pack uncaught", () => {
+  it("at the end: a perfect score", () => {
     const s = running();
     const finished = (score: number) => ({ ...s, status: "finished" as const, result: { finalScores: { me: score } } as unknown as SimulationState["result"] });
     expect(trackRound(newRoundTracker(), s, finished(ACHIEVEMENT_GOALS.perfectScore), [], "me", NO_FREEZE)).toEqual(["perfectRound"]);
     expect(trackRound(newRoundTracker(), s, finished(ACHIEVEMENT_GOALS.perfectScore - 1), [], "me", NO_FREEZE)).toEqual([]);
-
-    const pack = { ...s, ghost: { ...s.ghost, huntedTeamId: "me" } };
-    const survivor = newRoundTracker();
-    trackRound(survivor, pack, pack, [{ type: "ghostStarted", tick: 1, teamId: null, endsAtTick: 9 }], "me", NO_FREEZE);
-    expect(trackRound(survivor, pack, { ...pack, ...finished(0), ghost: pack.ghost }, [], "me", NO_FREEZE)).toEqual(["packSurvivor"]);
-
-    const caught = newRoundTracker();
-    trackRound(caught, pack, pack, [{ type: "ghostStarted", tick: 1, teamId: null, endsAtTick: 9 }, { type: "playerCaught", tick: 2, ghostId: "cpu", runnerId: "me", frozenUntilTick: 9, stolenKeyId: null }], "me", NO_FREEZE);
-    expect(trackRound(caught, pack, { ...pack, ...finished(0), ghost: pack.ghost }, [], "me", NO_FREEZE)).toEqual([]);
   });
 
   it("every achievement id is distinct", () => {

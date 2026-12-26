@@ -1,5 +1,4 @@
 import type { SimEvent } from "./events.js";
-import { isGhost, type GhostState } from "./ghost.js";
 import type { MapGrid } from "./map/grid.js";
 import type { TilePos } from "./map/types.js";
 import { createMover } from "./movement.js";
@@ -11,14 +10,14 @@ import type { Tuning } from "./tuning/index.js";
 import type { PlayerId, Tick } from "./types.js";
 
 /**
- * One-shot skills (CLAUDE.md section 4.1): the tower run lets the player pick
+ * One-shot skills (CLAUDE.md section 4.4): the tower run lets the player pick
  * one before each floor and cast it once during that floor. The simulation
  * only knows what a participant was given at the start (`Participant.skill`);
  * which modes hand them out is up to the caller, and CPUs never get one.
  *
  * - sprint: faster for a while.
  * - eagleEye: a look from above for a while (the view is the client's; the timer is here).
- * - amulet: the next trap or ghost catch is shrugged off.
+ * - amulet: the next trap is shrugged off.
  * - lantern: a wider circle of light while the map is dark; only usable in the dark.
  * - timeStop: everyone else in the maze is frozen for a while.
  * - jump: up onto the wall in front, or down from a wall top onto the road in
@@ -63,7 +62,6 @@ export function canUseSkill(
     lightsOn: boolean;
     running: boolean;
     placeables: Record<string, PlaceableState>;
-    ghost: GhostState;
     /** Bag size (`tuning.inventory.capacity`). */
     capacity: number;
   },
@@ -74,11 +72,10 @@ export function canUseSkill(
   const kind = skillIn(p, slot);
   if (!kind || !ctx.running || p.phase !== "maze") return false;
   if (ctx.tick < ctx.freezeUntilTick || ctx.tick < p.frozenUntilTick) return false;
-  // A lantern in the light, a jump with nowhere to land, or a supply into a full bag would be wasted;
-  // a ghost's bag is locked (section 13), so nothing goes in it either.
+  // A lantern in the light, a jump with nowhere to land, or a supply into a full bag would be wasted.
   if (kind === "lantern" && ctx.lightsOn) return false;
   if (kind === "jump" && !jumpTarget(grid, ctx.placeables, p)) return false;
-  if (kind === "supply" && (p.items.length >= ctx.capacity || isGhost(ctx.ghost, p))) return false;
+  if (kind === "supply" && p.items.length >= ctx.capacity) return false;
   return true;
 }
 
@@ -139,7 +136,7 @@ export function castSkill(
     case "eagleEye":
     case "lantern":
     case "pierce": {
-      // Timed: runs alongside any other timed skill already on (section 4.1).
+      // Timed: runs alongside any other timed skill already on (section 4.4).
       const sec = { sprint: s.sprint.durationSec, eagleEye: s.eagleEye.durationSec, lantern: s.lantern.durationSec, pierce: s.pierce.durationSec }[kind];
       const skillEffects = [...p.skillEffects.filter((e) => e.kind !== kind), { kind, untilTick: tick + ticks(sec) }];
       return { caster: { ...caster, skillEffects }, event, timeStopUntil: null };

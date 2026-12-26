@@ -28,7 +28,7 @@ export const hud = {
   "hud.skill.eagleEye.label": "鷹眼",
   "hud.skill.eagleEye.blurb": "從高空看你附近的迷宮",
   "hud.skill.amulet.label": "護身符",
-  "hud.skill.amulet.blurb": "擋下一次陷阱或鬼抓",
+  "hud.skill.amulet.blurb": "擋下一次陷阱",
   "hud.skill.lantern.label": "點燈",
   "hud.skill.lantern.blurb": "黑暗中看得更遠（關燈時才能用）",
   "hud.skill.timeStop.label": "時間暫停",
@@ -54,17 +54,8 @@ export const hud = {
   // Clock, countdown, freeze
   "hud.roundOver": "回合結束",
   "hud.go": "開始",
-  "hud.freeze.ghost": "被抓到了",
   "hud.freeze.trap": "被鐵籠關住",
 
-  // Ghost tag banner
-  "hud.ghost.warning.you": "{sec} 秒後你變成鬼",
-  "hud.ghost.warning.ours": "{sec} 秒後 {team}（我方）變成鬼",
-  "hud.ghost.warning.other": "{sec} 秒後 {who} 變成鬼",
-  "hud.ghost.active.you": "你是鬼，去抓人 {sec} 秒",
-  "hud.ghost.active.ours": "我方是鬼 {sec} 秒",
-  "hud.ghost.active.other": "鬼抓人！躲開 {who} {sec} 秒",
-  "hud.ghost.pack": "所有對手",
 
   // Rosters
   "hud.roster.myTeam": "我方 {team}",
@@ -78,7 +69,6 @@ export const hud = {
   "hud.gain.leftover": "剩餘道具 ×{n}",
   "hud.gain.lightsOn": "開燈",
   "hud.gain.lightsOff": "關燈",
-  "hud.gain.caught": "抓到 {name}",
   "hud.gain.trapped": "陷阱抓到 {name}",
   "hud.gain.other": "得分",
 
@@ -87,20 +77,13 @@ export const hud = {
   "hud.toast.climbed": "{name} 登上塔頂",
   "hud.toast.youGotKey": "🔑 你拿到鑰匙",
   "hud.toast.gotKey": "🔑 {name} 拿到鑰匙",
-  "hud.toast.youStole": "👻 你偷走了 {victim} 的鑰匙",
-  "hud.toast.stoleYours": "👻 {thief} 偷走了你的鑰匙",
-  "hud.toast.stole": "👻 {thief} 偷走了 {victim} 的鑰匙",
   "hud.toast.lightsOn": "燈亮了",
   "hud.toast.lightsOff": "全圖進入黑暗",
   "hud.toast.gotItem": "取得 {item}",
   "hud.toast.trapped": "踩到陷阱，被鐵籠罩住",
-  "hud.toast.amuletGhost": "🛡️ 護身符擋下了鬼",
   "hud.toast.amuletTrap": "🛡️ 護身符擋下了陷阱",
   "hud.toast.teleported": "傳送",
   "hud.toast.teamFinished": "有隊伍全員登頂",
-  "hud.toast.ghostStart": "鬼抓人開始",
-  "hud.toast.ghostEnd": "鬼抓人結束",
-  "hud.toast.caughtByGhost": "被鬼抓到了，道具全失",
 
   // Results
   "hud.result.wins": "{team} 獲勝",
@@ -132,9 +115,7 @@ export const hud = {
   "hud.sys.mute": "靜音",
   "hud.sys.quit": "退出",
 
-  // Developer aids (F4, F3)
-  "hud.debug.forceGhost": "除錯：強制鬼抓人",
-  "hud.debug.unsupported": "除錯：此模式不支援",
+  // Developer aids (F3)
   "hud.debug.quality.noGain": "降解析度沒有變快（{before}→{after} fps），已還原",
   "hud.debug.quality.lowest": "已是最低解析度（{fps} fps）",
 } as const;

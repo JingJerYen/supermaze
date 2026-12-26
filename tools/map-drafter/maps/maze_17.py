@@ -1,7 +1,7 @@
 """maze-17 "Glacier": long east-west crevasses with few ways between them, so
 the way out to the far rows is a long zigzag. Here and there an ice slide (a
 fixed one-way door) drops you a row closer to the tower: slow going out,
-fast coming back, and a gamble in a ghost event, because a slide only runs
+fast coming back, because a slide only runs
 one way."""
 import random
 import sys

@@ -80,17 +80,10 @@ export const C2S = {
   setTeamMode: "setTeamMode",
   /** Host of a private room: start now (min players and team balance still apply). */
   start: "start",
-  /** Developer-only commands; the server ignores them unless debugging is enabled. */
-  debug: "debug",
 } as const;
 
 export interface SetTeamModeMessage {
   teamMode: TeamMode;
-}
-
-export type DebugCommand = "ghost";
-export interface DebugMessage {
-  cmd: DebugCommand;
 }
 
 /** Server -> client message names. */
@@ -277,7 +270,6 @@ const SECTIONS: readonly StateSection[] = [
   "boxes",
   "placeables",
   "nodes",
-  "ghost",
   "teamClimbTicks",
   "winnerTeamId",
   "result",

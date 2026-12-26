@@ -78,15 +78,11 @@ describe("start freeze (CLAUDE.md section 4)", () => {
     expect(climbed.map((e) => e.type)).toContain("towerClimbed");
   });
 
-  it("keeps schedules running: a ghost warning can fire during the freeze", () => {
-    const tuning: Tuning = { ...DEFAULT_TUNING, ghostEvent: { ...DEFAULT_TUNING.ghostEvent, intervalSec: 1 } };
-    const sim = new Simulation({ seed: 1, map: INSTANT, participants: two, tuning });
+  it("spawns the boxes before the freeze is over", () => {
+    const sim = new Simulation({ seed: 1, map: INSTANT, participants: two });
     sim.start();
-    const events = run(sim, freezeTicks(tuning) - 1);
-    expect(events.map((e) => e.type)).toContain("ghostWarning");
-    expect(sim.getState().ghost.phase).toBe("warning");
-    // Boxes were spawned by start() as usual.
-    expect(Object.keys(sim.getState().boxes)).toHaveLength(two.length * tuning.itemBoxes.perParticipant);
+    run(sim, freezeTicks(DEFAULT_TUNING) - 1);
+    expect(Object.keys(sim.getState().boxes)).toHaveLength(two.length * DEFAULT_TUNING.itemBoxes.perParticipant);
   });
 
   it("startFreezeSec 0 lets players act on the first tick", () => {

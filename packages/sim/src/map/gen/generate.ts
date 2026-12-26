@@ -25,7 +25,7 @@ export interface GenerateOptions {
 const ATTEMPTS = 24;
 
 /**
- * A hard map made on the spot from a seed (CLAUDE.md sections 4.1 and 6: the
+ * A hard map made on the spot from a seed (CLAUDE.md sections 4.4 and 6: the
  * tower run's floors past the table). The same seed always gives the same map.
  * A lattice maze in one of a few styles (long corridors, east-west galleries,
  * north-south galleries, many short branches; sometimes a road round the

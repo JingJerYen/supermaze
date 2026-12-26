@@ -13,8 +13,6 @@ python3 scripts/sfx_gen.py apps/client/public/sounds
 | `box.wav` | 自己開箱或收回傳送端點 |
 | `trap.wav` | 有人踩到陷阱、鐵籠落下 |
 | `light-on.wav` / `light-off.wav` | 全圖開燈／關燈，所有人都聽得到 |
-| `caught.wav` | 有人被鬼抓到 |
-| `catch.wav` | 自己當鬼抓到人 |
 | `climb.wav` | 有人登上塔頂 |
 | `click.wav` | 按下任何選單按鈕（遊戲中的動作鍵、丟棄鍵、技能鍵不響） |
 

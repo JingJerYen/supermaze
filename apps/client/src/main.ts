@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { DEFAULT_TUNING, SKILL_KINDS, endlessMapOptions, generateMap, rotateMap, type QuarterTurns } from "@supermaze/sim";
 import { drawMap, loadMapById } from "./maps.js";
+import { ClimbRun } from "./climb/climbRun.js";
 import { Match } from "./match.js";
 import { createLocalMode } from "./modes/local.js";
 import { characters } from "./render/characters.js";
@@ -12,7 +13,7 @@ import { fullscreenOnFirstTouch } from "./fullscreen.js";
 import { isNativeApp } from "./platform.js";
 import { installBackButton } from "./native/backButton.js";
 import { warmUpPremium } from "./monetize/premium.js";
-import { applyDocumentLocale, t } from "./i18n/index.js";
+import { applyDocumentLocale } from "./i18n/index.js";
 import { FALLBACK_NAME } from "./characterNames.js";
 import { RulesScreen } from "./rules/rulesScreen.js";
 import { loadProfile } from "./profile.js";
@@ -52,6 +53,11 @@ const playerName = resolveName(params.get("name"));
 if (params.has("rules")) {
   // ?rules opens the rules cards directly (handy while authoring scenes).
   new RulesScreen(root, renderer, () => (location.href = location.pathname));
+} else if (params.has("climb")) {
+  // ?climb opens the tower climb directly: ?seed= repeats a tower, ?zone=0-5 starts on a zone, ?bot lets the computer play.
+  const number = (key: string) => (params.has(key) ? Number(params.get(key)) : undefined);
+  const run = new ClimbRun(root, renderer, () => (location.href = location.pathname), { seed: number("seed"), zone: number("zone"), bot: params.has("bot") });
+  run.start();
 } else if (params.has("local")) {
   // ?map= opens that map (even one still being drawn); otherwise the map is drawn
   // from the pool by player count and seed, like every other mode.
@@ -71,11 +77,8 @@ if (params.has("rules")) {
     difficulty: params.get("cpu") === "hard" ? "hard" : "easy",
     // Developer aid: ?skill=sprint etc. hands you a skill in the sandbox (normally tower run only).
     skill: SKILL_KINDS.find((k) => k === params.get("skill")) ?? null,
-    // ?dark and ?pack try the tower run's special floors in the sandbox.
+    // ?dark tries the tower run's dark floors in the sandbox.
     startDark: params.has("dark"),
-    ghostPack: params.has("pack"),
-    // ?night plays a night parade on the map (section 4.4).
-    ...(params.has("night") ? { night: { ghostName: t("modes.night.ghost") } } : {}),
   });
   new Match(root, renderer, mode);
 } else {
